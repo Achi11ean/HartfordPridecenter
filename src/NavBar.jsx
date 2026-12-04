@@ -3,7 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { FaFacebook, FaInstagram } from "react-icons/fa";
-import { Menu, X, ChevronDown, Heart, ExternalLink, ArrowRight } from "lucide-react";
+import {
+  Menu,
+  X,
+  ChevronDown,
+  Heart,
+  ExternalLink,
+  ArrowRight,
+} from "lucide-react";
 import { useAuth } from "./AuthContext";
 
 const NAV_ITEMS = [
@@ -15,9 +22,28 @@ const NAV_ITEMS = [
   { name: "Pride", path: "/pride" },
   { name: "Contact", path: "/contact" },
 ];
-const COLORS = ["#ad456b", "#a16839", "#8a712c", "#47805f", "#5079ae", "#8c5ca4", "#a35387"];
-const WASHES = ["#fbeaf0", "#fff0e3", "#faf3da", "#eaf4ec", "#eaf0fb", "#f2eafa", "#f9eaf4"];
-const isActivePath = (pathname, path) => path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
+const COLORS = [
+  "#ad456b",
+  "#a16839",
+  "#8a712c",
+  "#47805f",
+  "#5079ae",
+  "#8c5ca4",
+  "#a35387",
+];
+const WASHES = [
+  "#fbeaf0",
+  "#fff0e3",
+  "#faf3da",
+  "#eaf4ec",
+  "#eaf0fb",
+  "#f2eafa",
+  "#f9eaf4",
+];
+const isActivePath = (pathname, path) =>
+  path === "/"
+    ? pathname === "/"
+    : pathname === path || pathname.startsWith(`${path}/`);
 
 export default function NavBar() {
   const { isAuthenticated, isAdmin, logout } = useAuth();
@@ -32,10 +58,15 @@ export default function NavBar() {
   const accountButtonRef = useRef(null);
   const dashboardPath = isAdmin ? "/admin-dashboard" : "/staff-dashboard";
   const roleLabel = isAuthenticated ? (isAdmin ? "Admin" : "Staff") : "Account";
-  const activeIndex = NAV_ITEMS.findIndex(item => isActivePath(location.pathname, item.path));
+  const activeIndex = NAV_ITEMS.findIndex((item) =>
+    isActivePath(location.pathname, item.path),
+  );
   const accentIndex = activeIndex < 0 ? 5 : activeIndex;
 
-  useEffect(() => { setDrawerOpen(false); setAccountOpen(false); }, [location.pathname, location.search, location.hash]);
+  useEffect(() => {
+    setDrawerOpen(false);
+    setAccountOpen(false);
+  }, [location.pathname, location.search, location.hash]);
 
   // Keep Home/About's shared header offset accurate as the mobile header wraps.
   useEffect(() => {
@@ -43,10 +74,17 @@ export default function NavBar() {
     const oldValue = root.style.getPropertyValue("--hpc-header-offset");
     const oldPriority = root.style.getPropertyPriority("--hpc-header-offset");
     const measure = () => {
-      if (headerRef.current) root.style.setProperty("--hpc-header-offset", `${Math.ceil(headerRef.current.getBoundingClientRect().height)}px`);
+      if (headerRef.current)
+        root.style.setProperty(
+          "--hpc-header-offset",
+          `${Math.ceil(headerRef.current.getBoundingClientRect().height)}px`,
+        );
     };
     measure();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
     if (headerRef.current) observer?.observe(headerRef.current);
     const handleResize = () => {
       measure();
@@ -55,21 +93,31 @@ export default function NavBar() {
     };
     window.addEventListener("resize", handleResize);
     return () => {
-      observer?.disconnect(); window.removeEventListener("resize", handleResize);
-      if (oldValue) root.style.setProperty("--hpc-header-offset", oldValue, oldPriority);
+      observer?.disconnect();
+      window.removeEventListener("resize", handleResize);
+      if (oldValue)
+        root.style.setProperty("--hpc-header-offset", oldValue, oldPriority);
       else root.style.removeProperty("--hpc-header-offset");
     };
   }, []);
 
   useEffect(() => {
     if (!accountOpen) return undefined;
-    const outside = event => { if (!accountRef.current?.contains(event.target)) setAccountOpen(false); };
-    const escape = event => {
-      if (event.key === "Escape") { setAccountOpen(false); accountButtonRef.current?.focus(); }
+    const outside = (event) => {
+      if (!accountRef.current?.contains(event.target)) setAccountOpen(false);
+    };
+    const escape = (event) => {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        accountButtonRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
   }, [accountOpen]);
 
   useEffect(() => {
@@ -79,69 +127,332 @@ export default function NavBar() {
     // Native inert prevents clicks and keyboard/screen-reader navigation behind the modal.
     const panel = drawerRef.current;
     const modalRoot = panel?.parentElement;
-    const backgroundNodes = Array.from(document.body.children).filter(node => node !== modalRoot && node instanceof HTMLElement);
-    const previousInert = backgroundNodes.map(node => [node, node.inert]);
-    backgroundNodes.forEach(node => { node.inert = true; });
+    const backgroundNodes = Array.from(document.body.children).filter(
+      (node) => node !== modalRoot && node instanceof HTMLElement,
+    );
+    const previousInert = backgroundNodes.map((node) => [node, node.inert]);
+    backgroundNodes.forEach((node) => {
+      node.inert = true;
+    });
     closeRef.current?.focus({ preventScroll: true });
-    const onKey = event => {
-      if (event.key === "Escape") { event.preventDefault(); setDrawerOpen(false); return; }
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
       if (event.key !== "Tab") return;
-      const focusables = Array.from(panel?.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]') || []).filter(node => node.getClientRects().length);
-      const first = focusables[0], last = focusables[focusables.length - 1];
-      if (!first) { event.preventDefault(); return; }
-      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+      const focusables = Array.from(
+        panel?.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex="0"]',
+        ) || [],
+      ).filter((node) => node.getClientRects().length);
+      const first = focusables[0],
+        last = focusables[focusables.length - 1];
+      if (!first) {
+        event.preventDefault();
+        return;
+      }
+      if (
+        event.shiftKey &&
+        (document.activeElement === first ||
+          !panel.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last ||
+          !panel.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
-      previousInert.forEach(([node, value]) => { node.inert = value; });
-      if (menuRef.current?.getClientRects().length) menuRef.current.focus({ preventScroll: true });
+      previousInert.forEach(([node, value]) => {
+        node.inert = value;
+      });
+      if (menuRef.current?.getClientRects().length)
+        menuRef.current.focus({ preventScroll: true });
     };
   }, [drawerOpen]);
 
-  const closeMenus = () => { setDrawerOpen(false); setAccountOpen(false); };
-  const accountLinks = () => !isAuthenticated ? <>
-    <Link to="/login" onClick={closeMenus}>Login <ArrowRight size={15} aria-hidden="true" /></Link>
-    <Link to="/signup" onClick={closeMenus}>Sign Up <ArrowRight size={15} aria-hidden="true" /></Link>
-  </> : <>
-    <Link to={dashboardPath} onClick={closeMenus}>Dashboard <ArrowRight size={15} aria-hidden="true" /></Link>
-    <button className="hpn-logout" type="button" onClick={() => { closeMenus(); logout(); }}>Logout</button>
-  </>;
+  const closeMenus = () => {
+    setDrawerOpen(false);
+    setAccountOpen(false);
+  };
+  const accountLinks = () =>
+    !isAuthenticated ? (
+      <>
+        <Link to="/login" onClick={closeMenus}>
+          Login <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+        <Link to="/signup" onClick={closeMenus}>
+          Sign Up <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </>
+    ) : (
+      <>
+        <Link to={dashboardPath} onClick={closeMenus}>
+          Dashboard <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+        <button
+          className="hpn-logout"
+          type="button"
+          onClick={() => {
+            closeMenus();
+            logout();
+          }}
+        >
+          Logout
+        </button>
+      </>
+    );
 
-  const drawer = drawerOpen && <div className="hpn-modal">
-    <div className="hpn-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-    <aside ref={drawerRef} className="hpn-drawer" role="dialog" aria-modal="true" aria-labelledby="hpn-drawer-title">
-      <div className="hpn-drawer-header"><div><p className="hpn-eyebrow">Hartford Pride Center</p><h2 id="hpn-drawer-title">A place to <em>belong.</em></h2></div><button ref={closeRef} className="hpn-icon-button" type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu"><X size={21} aria-hidden="true" /></button></div>
-      <div className="hpn-drawer-scroll">
-        <nav aria-label="Main navigation"><ul className="hpn-drawer-links">{NAV_ITEMS.map((item, index) => {
-          const active = !item.external && isActivePath(location.pathname, item.path);
-          const props = { className: `hpn-drawer-link${active ? " hpn-active" : ""}`, style: { "--item-color": COLORS[index], "--item-wash": WASHES[index], "--item-delay": `${index * 35}ms` }, onClick: closeMenus };
-          const content = <><span className="hpn-nav-dot" aria-hidden="true" /><span>{item.name}</span>{item.external ? <ExternalLink size={15} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />}</>;
-          return <li key={item.path}>{item.external ? <a href={item.path} target="_blank" rel="noopener noreferrer" {...props}>{content}</a> : <Link to={item.path} aria-current={active ? "page" : undefined} {...props}>{content}</Link>}</li>;
-        })}</ul></nav>
-        <div className="hpn-drawer-account"><p className="hpn-eyebrow">{roleLabel}</p><div className="hpn-account-links">{accountLinks()}</div></div>
-        <div className="hpn-drawer-footer"><Link to="/support" className="hpn-donate" onClick={closeMenus}><Heart size={16} aria-hidden="true" /> Donate <ArrowRight size={16} aria-hidden="true" /></Link><p>A little kindness. A lasting difference.</p><div className="hpn-socials"><a href="https://www.facebook.com/HartfordPrideCenter" target="_blank" rel="noopener noreferrer" aria-label="Hartford Pride Center on Facebook (opens in a new tab)"><FaFacebook aria-hidden="true" /></a><span>With Pride. With you.</span><a href="https://www.instagram.com/hartfordpride/" target="_blank" rel="noopener noreferrer" aria-label="Hartford Pride on Instagram (opens in a new tab)"><FaInstagram aria-hidden="true" /></a></div></div>
-      </div>
-    </aside>
-  </div>;
+  const drawer = drawerOpen && (
+    <div className="hpn-modal">
+      <div
+        className="hpn-backdrop"
+        onClick={() => setDrawerOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        ref={drawerRef}
+        className="hpn-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hpn-drawer-title"
+      >
+        <div className="hpn-drawer-header">
+          <div>
+            <p className="hpn-eyebrow">Hartford Pride Center</p>
+            <h2 id="hpn-drawer-title">
+              A place to <em>belong.</em>
+            </h2>
+          </div>
+          <button
+            ref={closeRef}
+            className="hpn-icon-button"
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={21} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="hpn-drawer-scroll">
+          <nav aria-label="Main navigation">
+            <ul className="hpn-drawer-links">
+              {NAV_ITEMS.map((item, index) => {
+                const active =
+                  !item.external && isActivePath(location.pathname, item.path);
+                const props = {
+                  className: `hpn-drawer-link${active ? " hpn-active" : ""}`,
+                  style: {
+                    "--item-color": COLORS[index],
+                    "--item-wash": WASHES[index],
+                    "--item-delay": `${index * 35}ms`,
+                  },
+                  onClick: closeMenus,
+                };
+                const content = (
+                  <>
+                    <span className="hpn-nav-dot" aria-hidden="true" />
+                    <span>{item.name}</span>
+                    {item.external ? (
+                      <ExternalLink size={15} aria-hidden="true" />
+                    ) : (
+                      <ArrowRight size={15} aria-hidden="true" />
+                    )}
+                  </>
+                );
+                return (
+                  <li key={item.path}>
+                    {item.external ? (
+                      <a
+                        href={item.path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        {...props}
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.path}
+                        aria-current={active ? "page" : undefined}
+                        {...props}
+                      >
+                        {content}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="hpn-drawer-account">
+            <p className="hpn-eyebrow">{roleLabel}</p>
+            <div className="hpn-account-links">{accountLinks()}</div>
+          </div>
+          <div className="hpn-drawer-footer">
+            <Link to="/support" className="hpn-donate" onClick={closeMenus}>
+              <Heart size={16} aria-hidden="true" /> Donate{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <p>A little kindness. A lasting difference.</p>
+            <div className="hpn-socials">
+              <a
+                href="https://www.facebook.com/HartfordPrideCenter"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Hartford Pride Center on Facebook (opens in a new tab)"
+              >
+                <FaFacebook aria-hidden="true" />
+              </a>
+              <span>With Pride. With you.</span>
+              <a
+                href="https://www.instagram.com/hartfordpride/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Hartford Pride on Instagram (opens in a new tab)"
+              >
+                <FaInstagram aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
 
-  return <>
-    <style>{NAV_STYLES}</style>
-    <header ref={headerRef} className="hpn-header" style={{ "--nav-accent": COLORS[accentIndex], "--nav-wash": WASHES[accentIndex] }}>
-      <div className="hpn-bar">
-        <Link to="/" className="hpn-brand" onClick={closeMenus} aria-label="Hartford Pride Center home"><img src="/PrideLogo3.jpg" alt="" /><span className="hpn-brand-copy"><span>Hartford</span><strong>Pride Center</strong></span></Link>
-        <nav className="hpn-desktop" aria-label="Main navigation"><ul>{NAV_ITEMS.map((item, index) => {
-          const active = !item.external && isActivePath(location.pathname, item.path);
-          const props = { className: `hpn-desktop-link${active ? " hpn-active" : ""}`, style: { "--item-color": COLORS[index], "--item-wash": WASHES[index] } };
-          return <li key={item.path}>{item.external ? <a href={item.path} target="_blank" rel="noopener noreferrer" {...props}>{item.name}</a> : <Link to={item.path} aria-current={active ? "page" : undefined} {...props}>{item.name}</Link>}</li>;
-        })}<li className="hpn-account" ref={accountRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false); }}><button ref={accountButtonRef} type="button" className="hpn-account-button" aria-expanded={accountOpen} aria-controls="hpn-account-panel" onClick={() => setAccountOpen(value => !value)}>{roleLabel}<ChevronDown size={15} aria-hidden="true" style={{ transform: accountOpen ? "rotate(180deg)" : undefined }} /></button>{accountOpen && <div id="hpn-account-panel" className="hpn-account-panel hpn-account-links">{accountLinks()}</div>}</li></ul></nav>
-        <div className="hpn-actions"><Link to="/support" className="hpn-donate" onClick={closeMenus}><Heart size={15} aria-hidden="true" /><span>Donate</span></Link><button ref={menuRef} type="button" className="hpn-menu-button" onClick={() => { setAccountOpen(false); setDrawerOpen(true); }} aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-haspopup="dialog"><Menu size={22} aria-hidden="true" /><span>Menu</span></button></div>
-      </div>
-    </header>
-    {drawer && typeof document !== "undefined" ? createPortal(drawer, document.body) : null}
-  </>;
+  return (
+    <>
+      <style>{NAV_STYLES}</style>
+      <header
+        ref={headerRef}
+        className="hpn-header"
+        style={{
+          "--nav-accent": COLORS[accentIndex],
+          "--nav-wash": WASHES[accentIndex],
+        }}
+      >
+        <div className="hpn-bar">
+          <Link
+            to="/"
+            className="hpn-brand"
+            onClick={closeMenus}
+            aria-label="Hartford Pride Center home"
+          >
+            <img src="/PrideLogo3.jpg" alt="" />
+            <span className="hpn-brand-copy">
+              <span>Hartford</span>
+              <strong>Pride Center</strong>
+            </span>
+          </Link>
+          <nav className="hpn-desktop" aria-label="Main navigation">
+            <ul>
+              {NAV_ITEMS.map((item, index) => {
+                const active =
+                  !item.external && isActivePath(location.pathname, item.path);
+                const props = {
+                  className: `hpn-desktop-link${active ? " hpn-active" : ""}`,
+                  style: {
+                    "--item-color": COLORS[index],
+                    "--item-wash": WASHES[index],
+                  },
+                };
+                return (
+                  <li key={item.path}>
+                    {item.external ? (
+                      <a
+                        href={item.path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        {...props}
+                      >
+                        {item.name}
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.path}
+                        aria-current={active ? "page" : undefined}
+                        {...props}
+                      >
+                        {item.name}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+              <li
+                className="hpn-account"
+                ref={accountRef}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    setAccountOpen(false);
+                }}
+              >
+                <button
+                  ref={accountButtonRef}
+                  type="button"
+                  className="hpn-account-button"
+                  aria-expanded={accountOpen}
+                  aria-controls="hpn-account-panel"
+                  onClick={() => setAccountOpen((value) => !value)}
+                >
+                  {roleLabel}
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    style={{
+                      transform: accountOpen ? "rotate(180deg)" : undefined,
+                    }}
+                  />
+                </button>
+                {accountOpen && (
+                  <div
+                    id="hpn-account-panel"
+                    className="hpn-account-panel hpn-account-links"
+                  >
+                    {accountLinks()}
+                  </div>
+                )}
+              </li>
+            </ul>
+          </nav>
+          <div className="hpn-actions">
+            <Link to="/support" className="hpn-donate" onClick={closeMenus}>
+              <Heart size={15} aria-hidden="true" />
+              <span>Donate</span>
+            </Link>
+            <button
+              ref={menuRef}
+              type="button"
+              className="hpn-menu-button"
+              onClick={() => {
+                setAccountOpen(false);
+                setDrawerOpen(true);
+              }}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              aria-haspopup="dialog"
+            >
+              <Menu size={22} aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          </div>
+        </div>
+      </header>
+      {drawer && typeof document !== "undefined"
+        ? createPortal(drawer, document.body)
+        : null}
+    </>
+  );
 }
 
 const NAV_STYLES = `
@@ -161,8 +472,25 @@ const NAV_STYLES = `
 .hpn-drawer-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px))}.hpn-drawer-links{display:grid;gap:5px}.hpn-drawer-link{display:flex;align-items:center;gap:12px;min-height:47px;padding:11px 13px;border-radius:13px;font-size:15px;font-weight:550;animation:hpn-item .35s ease both;animation-delay:var(--item-delay)}.hpn-drawer-link>svg{margin-left:auto;opacity:.65}.hpn-nav-dot{width:7px;height:7px;border-radius:50%;background:var(--item-color);flex-shrink:0}.hpn-drawer .hpn-drawer-link.hpn-active,.hpn-drawer .hpn-drawer-link:hover{background:var(--item-wash);color:var(--item-color)}
 .hpn-drawer-account{margin-top:18px;padding-top:17px;border-top:1px solid #e9dfe7}.hpn-drawer-account>.hpn-eyebrow{padding:0 13px 7px;text-transform:uppercase}.hpn-drawer-footer{border-top:1px solid #e9dfe7;margin-top:16px;padding:18px 3px 0}.hpn-drawer-footer>.hpn-donate{width:100%}.hpn-drawer-footer>p{text-align:center;font-size:11px;color:#927b91;margin-top:9px}.hpn-socials{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}.hpn-socials>a{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #e6d9e8;border-radius:50%;background:#fffdfd;color:#886183;font-size:19px}.hpn-socials>a:hover{background:#f4e9f2}.hpn-socials>span{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:14px;color:#96778e}
 @keyframes hpn-slide{from{transform:translateX(100%)}to{transform:translateX(0)}}@keyframes hpn-fade{from{opacity:0}to{opacity:1}}@keyframes hpn-item{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
-@media(max-width:1179px){.hpn-desktop{display:none}.hpn-menu-button{display:flex}.hpn-actions{margin-left:auto}.hpn-bar{gap:12px}}
-@media(max-width:600px){.hpn-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;min-height:0;padding:10px 8px}.hpn-brand{grid-column:1/-1;justify-content:center;gap:10px;padding-bottom:8px;border-bottom:1px solid #eaddE866}.hpn-brand img{width:38px;height:38px;border-radius:11px}.hpn-brand-copy{align-items:center}.hpn-brand-copy>span{font-size:11px;letter-spacing:1.7px}.hpn-brand-copy strong{font-size:25px;margin-top:2px}.hpn-actions{grid-column:1/-1;justify-content:space-between;width:100%;gap:10px;margin:0}.hpn-menu-button{order:0;min-height:44px;padding:8px 13px;border-color:transparent;background:transparent}.hpn-header .hpn-donate{min-height:44px;padding:9px 17px}.hpn-drawer-header{padding-inline:16px}.hpn-drawer-scroll{padding-inline:12px}}
+@media(max-width:1179px){
+  .hpn-desktop{display:none}
+  .hpn-menu-button{display:flex}
+  .hpn-header .hpn-donate{display:none}
+  .hpn-actions{margin-left:auto}
+  .hpn-bar{gap:12px}
+}
+@media(max-width:600px){
+  .hpn-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:0;padding:7px 8px}
+  .hpn-brand{justify-content:flex-start;gap:8px;padding:0;border:0;min-width:0;flex-shrink:1}
+  .hpn-brand img{width:38px;height:38px;border-radius:11px;flex-shrink:0}
+  .hpn-brand-copy{align-items:flex-start}
+  .hpn-brand-copy>span{font-size:10px;letter-spacing:1.3px}
+  .hpn-brand-copy strong{font-size:clamp(17px,5.5vw,23px);margin-top:2px;white-space:nowrap}
+  .hpn-actions{width:auto;justify-content:flex-end;margin-left:auto;gap:0}
+  .hpn-menu-button{min-height:44px;padding:6px 8px;border-color:transparent;background:transparent}
+  .hpn-drawer-header{padding-inline:16px}
+  .hpn-drawer-scroll{padding-inline:12px}
+}
 @media(prefers-reduced-motion:reduce){.hpn-header *,.hpn-modal *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){.hpn-brand-copy strong{background:none;color:LinkText}.hpn-drawer{border-left:1px solid CanvasText}.hpn-desktop-link.hpn-active,.hpn-drawer-link.hpn-active{outline:1px solid Highlight}}
 `;

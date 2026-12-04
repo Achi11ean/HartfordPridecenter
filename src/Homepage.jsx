@@ -12,6 +12,10 @@ import {
 } from "react-icons/fa";
 import "./App.css";
 import EmailSubscribe from "./EmailSubscribe";
+import missConnecticut from "./MissConnecticut";
+
+// Add future local retrospective albums here as well.
+const LOCAL_PAST_EVENTS = [missConnecticut];
 
 const RAINBOW = ["#e40303", "#ff8c00", "#ffed00", "#008026", "#004dff", "#750787"];
 // Shared timing keeps the words and welcome progress bar synchronized.
@@ -43,14 +47,14 @@ const PRIDE_FLAGS = [
 // Optional: poster: "/thumbnail.jpg" and tracks: [{ src, srcLang, label, default }].
 export const PRIDE_CHANNELS = [
   { id: "pride", title: "A little Pride. A lot of heart.", category: "Hartford Pride Center", src: "/pridevideo.mp4", description: "A window into our community, our connections, and the joy we share." },
-  { id: "karaoverse", title: "Watch what we’re building", category: "Community collaboration", src: "/encorbitbanner.mp4", description: "Explore our featured collaboration with Karaoverse.", href: "https://encorbit.com", linkLabel: "Explore Karaoverse" },
+  { id: "karaoverse", title: "Watch what we’re building", category: "Community collaboration", src: "/Video.mov", description: "Explore our featured collaboration with Karaoverse.", href: "https://karaoverse.com", linkLabel: "Explore Karaoverse" },
   // { id: "community-stories", title: "Community stories", category: "Our community", src: "/community-stories.mp4", description: "Meet the people behind the Pride." },
 ];
 
 const EXPLORE_LINKS = [
   { label: "Services", detail: "Support for your everyday.", to: "/services", color: "#a32d47", wash: "#fce9ec", icon: FaHandHoldingHeart },
   { label: "Resources", detail: "Find your next step.", to: "/resources", color: "#97511c", wash: "#fff0df", icon: FaBookOpen },
-  { label: "Events", detail: "Make a little room for joy.", href: "https://encorbit.com/event/capital-city-pride", color: "#796315", wash: "#fcf5d7", icon: FaCalendarAlt },
+  { label: "Events", detail: "Make a little room for joy.", href: "https://karaoverse.com/event/capital-city-pride", color: "#796315", wash: "#fcf5d7", icon: FaCalendarAlt },
   { label: "Volunteer", detail: "Your time makes a difference.", to: "/volunteer", color: "#256645", wash: "#e5f2e8", icon: FaHandsHelping },
   { label: "Sponsors", detail: "Grow something good together.", to: "/sponsors", color: "#345f9c", wash: "#e7effb", icon: FaStar },
   { label: "Donate", detail: "Help belonging bloom.", to: "/support", color: "#795095", wash: "#f0e7f8", icon: FaHeart },
@@ -444,40 +448,90 @@ function galleryImageUrl(value) {
   try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : null; }
   catch { return null; }
 }
+// Past one-time events and completed recurring series only.
+function pastEventPhotos(data, centerId, safeImage) {
+  const events = Array.isArray(data) ? data : data?.events;
+  if (!Array.isArray(events)) throw new Error("Invalid events response.");
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = type => today.find(p => p.type === type)?.value;
+  const cutoff = `${part("year")}-${part("month")}-${part("day")}`;
+  return events.flatMap(event => {
+    if (!event || event.is_active === false || event.is_archived === true || event.is_cancelled === true || ["cancelled", "canceled", "draft"].includes(String(event.status || "").toLowerCase())) return [];
+    const owner = event.pride_id ?? event.pride_center_id;
+    if (owner != null && String(owner) !== String(centerId)) return [];
+    const recurring = event.recurring === true || event.recurring === 1 || event.recurring === "true" || !!event.recurring_day;
+    const date = String(recurring ? event.recurrence_end_date || "" : event.date || event.event_date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= cutoff) return [];
+    const url = safeImage(event.image_url);
+    if (!url) return [];
+    const title = event.event_title || event.title || event.event_name || event.venue_name || "Past Pride event";
+    const formatted = new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return [{ url, caption: `${title} · ${formatted}`, date, source: "events" }];
+  }).sort((a,b) => b.date.localeCompare(a.date));
+}
+// Local scrapbook albums are independent of the backend calendar.
+function localPastEventPhotos() {
+  return LOCAL_PAST_EVENTS.filter(Boolean).flatMap(event => {
+    const date = String(event.date || "");
+    const label = /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+      : date;
+    return (Array.isArray(event.images) ? event.images : []).flatMap((image, index) => {
+      const shot = typeof image === "string" ? { src: image } : image;
+      const src = shot?.src?.trim();
+      if (!src) return [];
+      // Keep same-origin public assets, including filenames containing spaces.
+      const url = src.startsWith("/") && !src.startsWith("//") && !src.includes("\\")
+        ? src : galleryImageUrl(src);
+      if (!url) return [];
+      return [{ url, caption: [event.name, label, shot.alt || `Photo ${index + 1}`].filter(Boolean).join(" · "), date, source: "events" }];
+    });
+  });
+}
+function combineGalleryPhotos(community, events, filter) {
+  const selected = filter === "events" ? events : filter === "community" ? community : [...community, ...events];
+  const seen = new Set();
+  return selected.filter(photo => { if (seen.has(photo.url)) return false; seen.add(photo.url); return true; });
+}
 function HartfordPhotoGallery() {
-  const [photos, setPhotos] = useState([]);
+  const [community, setCommunity] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [filter, setFilter] = useState("all");
   const [status, setStatus] = useState("loading");
+  const [errors, setErrors] = useState([]);
   const [revision, setRevision] = useState(0);
   const [limit, setLimit] = useState(12);
   useEffect(() => {
     const controller = new AbortController();
-    setStatus("loading");
-    (async () => {
-      try {
-        const response = await fetch(HARTFORD_GALLERY_URL, { signal: controller.signal, headers: { Accept: "application/json" } });
-        if (!response.ok) throw new Error("Gallery unavailable");
-        const data = await response.json();
-        if (!Array.isArray(data)) throw new Error("Invalid gallery response");
-        const seen = new Set();
-        const items = data.flatMap(item => {
-          if (!item || (item.media_type && item.media_type !== "image") || item.is_active === false || item.is_active === 0 || item.is_archived === true || item.is_archived === 1 || (item.pride_id != null && String(item.pride_id) !== "2")) return [];
-          const url = galleryImageUrl(item.media_url || item.url);
-          if (!url || seen.has(url)) return [];
-          seen.add(url);
-          return [{ url, caption: typeof item.caption === "string" ? item.caption : "" }];
-        });
-        if (!controller.signal.aborted) { setPhotos(items); setStatus("ready"); }
-      } catch { if (!controller.signal.aborted) setStatus("error"); }
-    })();
+    setStatus("loading"); setErrors([]);
+    const get = async url => { const response = await fetch(url, { signal: controller.signal }); if (!response.ok) throw new Error("Request failed"); return response.json(); };
+    const gallery = get(HARTFORD_GALLERY_URL).then(data => {
+      if (!Array.isArray(data)) throw new Error("Invalid gallery response");
+      return data.flatMap(item => {
+        if (!item || (item.media_type && item.media_type !== "image") || item.is_active === false || item.is_active === 0 || item.is_archived === true || item.is_archived === 1 || (item.pride_id != null && String(item.pride_id) !== "2")) return [];
+        const url = galleryImageUrl(item.media_url || item.url);
+        return url ? [{ url, caption: item.caption || "", source: "community" }] : [];
+      });
+    });
+    const past = get("https://singspacebackend.onrender.com/api/public/prides/2/events").then(data => pastEventPhotos(data, 2, galleryImageUrl));
+    Promise.allSettled([gallery, past]).then(([g,e]) => {
+      if (controller.signal.aborted) return;
+      if (g.status === "fulfilled") setCommunity(g.value);
+      if (e.status === "fulfilled") setEvents(e.value);
+      setErrors([g.status === "rejected" && "community photos", e.status === "rejected" && "past events"].filter(Boolean));
+      setStatus("ready");
+    });
     return () => controller.abort();
   }, [revision]);
+  const photos = combineGalleryPhotos(community, [...localPastEventPhotos(), ...events].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))), filter);
   return <div className="hpc-photo-gallery">
-    <div className="hpc-photo-heading"><div><p className="hpc-eyebrow">Hartford in pictures</p><h3>Memories made <em>together.</em></h3></div><span>{photos.length} {photos.length === 1 ? "photo" : "photos"}</span></div>
-    {status === "loading" && <p className="hpc-gallery-message" role="status">Loading community photos…</p>}
-    {status === "error" && <div className="hpc-gallery-message" role="alert">Our photo gallery is temporarily unavailable. <button type="button" onClick={() => setRevision(v => v + 1)}>Try again</button></div>}
-    {status === "ready" && !photos.length && <p className="hpc-gallery-message">Community photos will appear here as they are shared.</p>}
-    <div className="hpc-gallery-grid">{photos.slice(0, limit).map(photo => <figure className="hpc-gallery-card" key={photo.url}><a href={photo.url} target="_blank" rel="noopener noreferrer" aria-label={`${photo.caption || "Community photo"} (opens original in a new tab)`}><img src={photo.url} alt={photo.caption || "Hartford Pride community photo"} loading="lazy" onError={event => { event.currentTarget.hidden = true; }} /><span className="hpc-gallery-open"><FaExpand aria-hidden="true" /></span></a>{photo.caption && <figcaption>{photo.caption}</figcaption>}</figure>)}</div>
-    {photos.length > limit && <button className="hpc-gallery-more" type="button" onClick={() => setLimit(v => v + 12)}>More photos <FaPlus aria-hidden="true" /></button>}
+    <div className="hpc-photo-heading"><div><p className="hpc-eyebrow">Hartford in pictures</p><h3>Memories made <em>together.</em></h3></div><span>{photos.length} {photos.length === 1 ? "image" : "images"}</span></div>
+    <div className="hpc-media-switch" role="group" aria-label="Filter gallery">{[["all","All Images"],["community","Community Photos"],["events","Past Events"]].map(([key,label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setLimit(12); }}>{label}</button>)}</div>
+    {status === "loading" && <p className="hpc-gallery-message" role="status">Loading community memories…</p>}
+    {!!errors.length && <div className="hpc-gallery-message" role="alert">Could not load {errors.join(" and ")}. <button type="button" onClick={() => setRevision(v => v + 1)}>Try again</button></div>}
+    {status === "ready" && !photos.length && !errors.length && <p className="hpc-gallery-message">No images in this collection yet.</p>}
+    <div className="hpc-gallery-grid">{photos.slice(0, limit).map(photo => <figure className="hpc-gallery-card" key={photo.url}><a href={photo.url} target="_blank" rel="noopener noreferrer"><img src={photo.url} alt={photo.caption || "Hartford Pride community photo"} loading="lazy" onError={event => { event.currentTarget.hidden = true; }} /><span className="hpc-gallery-open"><FaExpand aria-hidden="true" /></span></a><figcaption>{photo.source === "events" && <small style={{display:"block",fontWeight:700,color:"#795095"}}>Past event</small>}{photo.caption || "Community photo"}</figcaption></figure>)}</div>
+    {photos.length > limit && <button className="hpc-gallery-more" type="button" onClick={() => setLimit(v => v + 12)}>More images <FaPlus aria-hidden="true" /></button>}
   </div>;
 }
 
@@ -508,7 +562,7 @@ export default function HomePage() {
             <h1 id="hpc-hero-title" ref={headingRef} tabIndex={-1}>Every <em>one</em><br />belongs <span className="hpc-here">here.</span></h1>
             <p className="hpc-hero-description">A place to be yourself.<br /><strong>A community to belong to.</strong></p>
             <p className="hpc-hero-body">Hartford Pride Center brings LGBTQIA+ visibility, safe spaces, advocacy, resources, and community partnerships together — across Hartford and the Capital Region, all year long.</p>
-            <div className="hpc-hero-actions"><Link to="/pride" className="hpc-button hpc-button-primary">Capital City Pride 2026 <FaArrowRight aria-hidden="true" /></Link><a href="https://encorbit.com/event/capital-city-pride" target="_blank" rel="noopener noreferrer" className="hpc-button hpc-button-outline"><FaCalendarAlt aria-hidden="true" /> Upcoming events</a></div>
+            <div className="hpc-hero-actions"><Link to="/pride" className="hpc-button hpc-button-primary">Capital City Pride 2026 <FaArrowRight aria-hidden="true" /></Link><a href="https://karaoverse.com/event/capital-city-pride" target="_blank" rel="noopener noreferrer" className="hpc-button hpc-button-outline"><FaCalendarAlt aria-hidden="true" /> Upcoming events</a></div>
             <Link to="/support" className="hpc-donate-link"><FaHandHoldingHeart aria-hidden="true" /> Help keep our community growing <span>Donate <FaArrowRight aria-hidden="true" /></span></Link>
           </div>
           <div className="hpc-hero-visual"><div className="hpc-logo-card"><div className="hpc-logo-card-heading"><span>With Pride. With love. With you.</span><FaHeart aria-hidden="true" /></div><div className="hpc-logo-frame"><img src="/PrideLogo3.jpg" alt="Hartford Pride Center" fetchPriority="high" /></div><RainbowBar /><p>Come as you are.<br /><em>We’re glad you’re here.</em></p></div><div className="hpc-board-flags"><PrideFlags /><span>Every identity. Every day.</span></div><div className="hpc-feature-pills"><Link to="/kalos-gala"><span className="hpc-pill-dot hpc-dot-green" /> Kalos Gala <FaArrowRight aria-hidden="true" /></Link><Link to="/driscoll-fund-application"><span className="hpc-pill-dot hpc-dot-orange" /> Driscoll Fund <FaArrowRight aria-hidden="true" /></Link></div></div>
@@ -526,7 +580,7 @@ export default function HomePage() {
         <ComingSoonConstruction />
 
         <section className="hpc-container hpc-network-section" aria-labelledby="hpc-network-title">
-          <a className="hpc-network-card" href="https://encorbit.com/pride-network" target="_blank" rel="noopener noreferrer">
+          <a className="hpc-network-card" href="https://karaoverse.com/pride-network" target="_blank" rel="noopener noreferrer">
             <span className="hpc-network-icon" aria-hidden="true"><FaUsers /></span>
             <div className="hpc-network-copy">
               <h2 id="hpc-network-title">Proud Partner of the <em>Pride Network</em></h2>
@@ -556,7 +610,7 @@ export default function HomePage() {
 
         <section className="hpc-mission-band"><div className="hpc-container"><span className="hpc-mission-star" aria-hidden="true">✦</span><p className="hpc-eyebrow">This is what belonging looks like.</p><h2>A place where you feel seen, protected,<br /><em>celebrated, and connected.</em></h2><p>Through advocacy, education, outreach, and shared resources, we’re building a more inclusive future — where authenticity shines, partnerships grow stronger, and every voice matters.</p><Link to="/support" className="hpc-button hpc-button-light">Be part of something good <FaArrowRight aria-hidden="true" /></Link></div></section>
 
-        <section className="hpc-container hpc-connect-section"><article className="hpc-collaboration"><span className="hpc-collab-icon"><FaTv aria-hidden="true" /></span><p className="hpc-eyebrow">Featured community collaboration</p><h2>Good things happen<br /><em>when we connect.</em></h2><p>Watch what we’re building with Karaoverse — and explore the possibilities of a more connected community.</p><div className="hpc-collab-actions"><button type="button" className="hpc-button hpc-button-primary" onClick={watchCollaboration}><FaPlay aria-hidden="true" /> Watch on Pride TV</button><a href="https://encorbit.com" target="_blank" rel="noopener noreferrer" className="hpc-inline-link">Explore Karaoverse <FaArrowRight aria-hidden="true" /></a></div></article><section className="hpc-subscribe" aria-labelledby="hpc-subscribe-title"><span className="hpc-subscribe-icon"><FaEnvelope aria-hidden="true" /></span><p className="hpc-eyebrow">A little more community in your inbox</p><h2 id="hpc-subscribe-title">Stay <em>in the loop.</em></h2><p>Events, resources, and community news — straight to your inbox.</p><div className="hpc-subscribe-form"><EmailSubscribe prideId={2} /></div></section></section>
+        <section className="hpc-container hpc-connect-section"><article className="hpc-collaboration"><span className="hpc-collab-icon"><FaTv aria-hidden="true" /></span><p className="hpc-eyebrow">Featured community collaboration</p><h2>Good things happen<br /><em>when we connect.</em></h2><p>Watch what we’re building with Karaoverse — and explore the possibilities of a more connected community.</p><div className="hpc-collab-actions"><button type="button" className="hpc-button hpc-button-primary" onClick={watchCollaboration}><FaPlay aria-hidden="true" /> Watch on Pride TV</button><a href="https://karaoverse.com" target="_blank" rel="noopener noreferrer" className="hpc-inline-link">Explore Karaoverse <FaArrowRight aria-hidden="true" /></a></div></article><section className="hpc-subscribe" aria-labelledby="hpc-subscribe-title"><span className="hpc-subscribe-icon"><FaEnvelope aria-hidden="true" /></span><p className="hpc-eyebrow">A little more community in your inbox</p><h2 id="hpc-subscribe-title">Stay <em>in the loop.</em></h2><p>Events, resources, and community news — straight to your inbox.</p><div className="hpc-subscribe-form"><EmailSubscribe prideId={2} /></div></section></section>
       </main>
 
       <footer className="hpc-footer"><div className="hpc-container"><div className="hpc-footer-grid"><div><p className="hpc-footer-name">Hartford<br /><em>Pride Center.</em></p><p className="hpc-footer-description">Year-round visibility, resources, volunteerism, wellness, advocacy, sponsorship, support services, and joyful LGBTQIA+ community building across Hartford and beyond.</p><RainbowBar className="hpc-footer-rainbow" /></div><nav aria-label="Footer navigation"><h2>Explore</h2><div className="hpc-footer-links">{[["Services", "/services"], ["Events", "/events"], ["Volunteer", "/volunteer"], ["Resources", "/resources"], ["Contact", "/contact"], ["Donate", "/support"], ["Sponsors", "/sponsors"], ["Our team", "/ourteam"]].map(([label, to]) => <Link key={to} to={to}>{label}</Link>)}</div></nav><div className="hpc-footer-contact"><h2>Stay connected</h2><a className="hpc-email-link" href="mailto:david@hartfordpridecenter.org">david@hartfordpridecenter.org</a><p>Hartford, Connecticut</p><div className="hpc-socials"><a href="https://www.instagram.com/hartfordpride/" target="_blank" rel="noopener noreferrer" aria-label="Hartford Pride on Instagram"><FaInstagram aria-hidden="true" /></a><a href="https://www.facebook.com/HartfordPrideCenter" target="_blank" rel="noopener noreferrer" aria-label="Hartford Pride Center on Facebook"><FaFacebook aria-hidden="true" /></a><a href="mailto:david@hartfordpridecenter.org" aria-label="Email Hartford Pride Center"><FaEnvelope aria-hidden="true" /></a></div><button type="button" className="hpc-footer-replay" onClick={() => setShowIntro(true)}><FaRedo aria-hidden="true" /> Replay the welcome</button></div></div><div className="hpc-footer-bottom"><span>© {year} Hartford Pride Center · A program of CLARO Inc.</span><span>Built for advocacy, inclusion, and community joy.</span></div></div><RainbowBar /></footer>
