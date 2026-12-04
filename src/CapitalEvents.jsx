@@ -178,7 +178,7 @@ return (
                 "You’re being redirected to the full event page on Karaoverse!\n\nContinue?"
               )
             ) {
-              window.location.href = `https://karaoverse.com/events/${ev.slug}`;
+              window.location.href = `https://encorbit.com/events/${ev.slug}`;
             }
           }}
           className="

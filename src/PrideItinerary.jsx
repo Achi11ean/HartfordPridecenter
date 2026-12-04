@@ -36,7 +36,7 @@ function timeRange(start, end) {
 
 function karaoverseLink(kind, slug) {
 
-  return slug ? `https://karaoverse.com/${kind}/${encodeURIComponent(slug)}` : "";
+  return slug ? `https://encorbit.com/${kind}/${encodeURIComponent(slug)}` : "";
 
 }
 

@@ -11,7 +11,7 @@ const INTRO_MS = 2200;
 const RAINBOW = ["#db627e", "#e4a06b", "#d9be63", "#73ae8b", "#7d9ccf", "#ac83be"];
 const LINKS = [
   { label: "Contact", detail: "Let’s start a conversation.", to: "/contact", color: "#345f9c", wash: "#eaf1fc", icon: FaEnvelope },
-  { label: "Events", detail: "Make room for a little joy.", href: "https://karaoverse.com/event/capital-city-pride", color: "#a32d47", wash: "#fce9ec", icon: FaCalendarAlt },
+  { label: "Events", detail: "Make room for a little joy.", href: "https://encorbit.com/event/capital-city-pride", color: "#a32d47", wash: "#fce9ec", icon: FaCalendarAlt },
   { label: "Volunteer", detail: "Your time makes a difference.", to: "/volunteer", color: "#256645", wash: "#e5f2e8", icon: FaHandsHelping },
   { label: "Sponsors", detail: "Grow something good together.", to: "/sponsors", color: "#97511c", wash: "#fff0df", icon: FaStar },
   { label: "Resources", detail: "Find your next step.", to: "/resources", color: "#796315", wash: "#fcf5d7", icon: FaBookOpen },

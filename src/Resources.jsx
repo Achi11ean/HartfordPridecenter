@@ -1,14 +1,32 @@
 // Resources.jsx — Hartford Pride Center. Styled to match the Hartford homepage (community noticeboard).
 // Dependencies: React, react-router-dom, framer-motion, react-icons.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  FaPhoneAlt, FaCommentDots, FaHeart, FaHandsHelping, FaBook, FaGlobeAmericas,
-  FaInstagram, FaFacebook, FaEnvelope, FaLink, FaSearch, FaArrowRight, FaShieldAlt,
+  FaPhoneAlt,
+  FaCommentDots,
+  FaHeart,
+  FaHandsHelping,
+  FaBook,
+  FaGlobeAmericas,
+  FaInstagram,
+  FaFacebook,
+  FaEnvelope,
+  FaLink,
+  FaSearch,
+  FaArrowRight,
+  FaShieldAlt,
 } from "react-icons/fa";
 
-const RAINBOW = ["#e40303", "#ff8c00", "#ffed00", "#008026", "#004dff", "#750787"];
+const RAINBOW = [
+  "#e40303",
+  "#ff8c00",
+  "#ffed00",
+  "#008026",
+  "#004dff",
+  "#750787",
+];
 
 /* ───────── Get help now ─────────
    Numbers checked October 2026. Re-check these periodically. */
@@ -26,13 +44,19 @@ const URGENT = [
     note: "24/7 · LGBTQ+ young people",
     actions: [
       { label: "1-866-488-7386", href: "tel:+18664887386", icon: FaPhoneAlt },
-      { label: "Text START to 678-678", href: "sms:678678?&body=START", icon: FaCommentDots },
+      {
+        label: "Text START to 678-678",
+        href: "sms:678678?&body=START",
+        icon: FaCommentDots,
+      },
     ],
   },
   {
     name: "Trans Lifeline",
     note: "Peer support by trans people · check site for hours",
-    actions: [{ label: "877-565-8860", href: "tel:+18775658860", icon: FaPhoneAlt }],
+    actions: [
+      { label: "877-565-8860", href: "tel:+18775658860", icon: FaPhoneAlt },
+    ],
   },
 ];
 
@@ -47,9 +71,21 @@ const CATEGORIES = [
     color: "#a32d47",
     wash: "#fce9ec",
     items: [
-      { label: "988 Suicide & Crisis Lifeline", desc: "24/7 confidential support for emotional distress. Call or text 988.", link: "https://988lifeline.org" },
-      { label: "The Trevor Project", desc: "24/7 crisis support for LGBTQ+ young people by phone, text, or chat.", link: "https://www.thetrevorproject.org/get-help/" },
-      { label: "Trans Lifeline", desc: "Peer support run by and for trans people.", link: "https://translifeline.org" },
+      {
+        label: "988 Suicide & Crisis Lifeline",
+        desc: "24/7 confidential support for emotional distress. Call or text 988.",
+        link: "https://988lifeline.org",
+      },
+      {
+        label: "The Trevor Project",
+        desc: "24/7 crisis support for LGBTQ+ young people by phone, text, or chat.",
+        link: "https://www.thetrevorproject.org/get-help/",
+      },
+      {
+        label: "Trans Lifeline",
+        desc: "Peer support run by and for trans people.",
+        link: "https://translifeline.org",
+      },
     ],
   },
   {
@@ -61,9 +97,24 @@ const CATEGORIES = [
     color: "#97511c",
     wash: "#fff0df",
     items: [
-      { label: "Hartford Pride Center", tag: "Hartford", desc: "Local LGBTQ+ support, programming, and events.", link: "https://hartfordpridecenter.org" },
-      { label: "True Colors, Inc.", tag: "Connecticut", desc: "Connecticut nonprofit supporting LGBTQ+ youth, families, and the people who serve them.", link: "https://ourtruecolors.org" },
-      { label: "PFLAG Hartford", tag: "Hartford", desc: "Support for families, allies, and loved ones.", link: "https://pflag.org" },
+      {
+        label: "Hartford Pride Center",
+        tag: "Hartford",
+        desc: "Local LGBTQ+ support, programming, and events.",
+        link: "https://hartfordpridecenter.org",
+      },
+      {
+        label: "True Colors, Inc.",
+        tag: "Connecticut",
+        desc: "Connecticut nonprofit supporting LGBTQ+ youth, families, and the people who serve them.",
+        link: "https://ourtruecolors.org",
+      },
+      {
+        label: "PFLAG Hartford",
+        tag: "Hartford",
+        desc: "Support for families, allies, and loved ones.",
+        link: "https://pflag.org",
+      },
     ],
   },
   {
@@ -75,8 +126,16 @@ const CATEGORIES = [
     color: "#256645",
     wash: "#e5f2e8",
     items: [
-      { label: "Planned Parenthood", desc: "Inclusive sexual and reproductive health care.", link: "https://www.plannedparenthood.org" },
-      { label: "GLMA Provider Directory", desc: "Find LGBTQ+-friendly health care providers.", link: "https://www.glma.org" },
+      {
+        label: "Planned Parenthood",
+        desc: "Inclusive sexual and reproductive health care.",
+        link: "https://www.plannedparenthood.org",
+      },
+      {
+        label: "GLMA Provider Directory",
+        desc: "Find LGBTQ+-friendly health care providers.",
+        link: "https://www.glma.org",
+      },
     ],
   },
   {
@@ -88,27 +147,194 @@ const CATEGORIES = [
     color: "#345f9c",
     wash: "#e7effb",
     items: [
-      { label: "ACLU — LGBTQ Rights", desc: "Know your rights and legal protections.", link: "https://www.aclu.org/issues/lgbtq-rights" },
-      { label: "Lambda Legal", desc: "Legal help desk and advocacy.", link: "https://www.lambdalegal.org" },
+      {
+        label: "ACLU — LGBTQ Rights",
+        desc: "Know your rights and legal protections.",
+        link: "https://www.aclu.org/issues/lgbtq-rights",
+      },
+      {
+        label: "Lambda Legal",
+        desc: "Legal help desk and advocacy.",
+        link: "https://www.lambdalegal.org",
+      },
     ],
   },
 ];
 
 /* ───────── Featured: The Perseus Project ───────── */
 const PERSEUS_LINKS = [
-  { label: "Aid & Bystander Hotline", value: "860-352-0590", href: "tel:+18603520590", icon: FaPhoneAlt, highlight: true },
-  { label: "Instagram", value: "@theperseusproject", href: "https://instagram.com/theperseusproject", icon: FaInstagram, external: true },
-  { label: "Facebook", value: "facebook.com/theperseusproject", href: "https://facebook.com/theperseusproject", icon: FaFacebook, external: true },
-  { label: "Support their work", value: "gofundme.com/u/perseusproject", href: "https://gofundme.com/u/perseusproject", icon: FaLink, external: true },
-  { label: "Email", value: "wetakecareofus1@proton.me", href: "mailto:wetakecareofus1@proton.me", icon: FaEnvelope },
-  { label: "Free whistles", value: "Request up to 3,000 · whistlerequests@proton.me", href: "mailto:whistlerequests@proton.me", icon: FaEnvelope },
-  { label: "Know Your Rights cards", value: "Order free Red Cards (up to 250 weekly) at ILRC.org", href: "https://www.ilrc.org", icon: FaBook, external: true, wide: true },
+  {
+    label: "Aid & Bystander Hotline",
+    value: "860-352-0590",
+    href: "tel:+18603520590",
+    icon: FaPhoneAlt,
+    highlight: true,
+  },
+  {
+    label: "Instagram",
+    value: "@theperseusproject",
+    href: "https://instagram.com/theperseusproject",
+    icon: FaInstagram,
+    external: true,
+  },
+  {
+    label: "Facebook",
+    value: "facebook.com/theperseusproject",
+    href: "https://facebook.com/theperseusproject",
+    icon: FaFacebook,
+    external: true,
+  },
+  {
+    label: "Support their work",
+    value: "gofundme.com/u/perseusproject",
+    href: "https://gofundme.com/u/perseusproject",
+    icon: FaLink,
+    external: true,
+  },
+  {
+    label: "Email",
+    value: "wetakecareofus1@proton.me",
+    href: "mailto:wetakecareofus1@proton.me",
+    icon: FaEnvelope,
+  },
+  {
+    label: "Free whistles",
+    value: "Request up to 3,000 · whistlerequests@proton.me",
+    href: "mailto:whistlerequests@proton.me",
+    icon: FaEnvelope,
+  },
+  {
+    label: "Know Your Rights cards",
+    value: "Order free Red Cards (up to 250 weekly) at ILRC.org",
+    href: "https://www.ilrc.org",
+    icon: FaBook,
+    external: true,
+    wide: true,
+  },
 ];
 
-export default function Resources() {
+// Public resources are scoped to Hartford, not the signed-in visitor.
+const API_BASE = "https://singspacebackend.onrender.com";
+const HARTFORD_PRIDE_ID = 2;
+const EXTRA_PALETTE = [
+  ["#71378b", "#f3e8fb"],
+  ["#226b75", "#e5f4f4"],
+  ["#97511c", "#fff0df"],
+  ["#a32d47", "#fce9ec"],
+];
+const normalize = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+function categoryKey(value) {
+  const key = normalize(value);
+  const existing = CATEGORIES.find((c) =>
+    [c.id, c.chip, c.title].some((v) => normalize(v) === key),
+  );
+  return existing?.id || `backend-${key || "other"}`;
+}
+function mergeResources(records) {
+  const groups = new Map(
+    CATEGORIES.map((c) => [c.id, { ...c, items: [...c.items] }]),
+  );
+  for (const resource of records) {
+    if (!resource || resource.is_active === false || !resource.title?.trim())
+      continue;
+    const category = resource.category?.trim() || "Other resources";
+    const id = categoryKey(category);
+    if (!groups.has(id)) {
+      const [color, wash] =
+        EXTRA_PALETTE[(groups.size - CATEGORIES.length) % EXTRA_PALETTE.length];
+      groups.set(id, {
+        id,
+        chip: category,
+        title: category,
+        blurb: "More support from your community.",
+        icon: FaHandsHelping,
+        color,
+        wash,
+        items: [],
+      });
+    }
+    const links = (Array.isArray(resource.links) ? resource.links : []).flatMap(
+      (link) => {
+        const url = safeUrl(typeof link === "string" ? link : link?.url);
+        return url
+          ? [
+              {
+                url,
+                label:
+                  typeof link === "object" && link?.label
+                    ? link.label
+                    : "Visit resource",
+              },
+            ]
+          : [];
+      },
+    );
+    groups
+      .get(id)
+      .items.push({
+        id: `resource-${resource.id}`,
+        label: resource.title,
+        desc: resource.description || "",
+        image: safeUrl(resource.image_url),
+        links,
+        managed: true,
+      });
+  }
+  return [...groups.values()];
+}
+
+export default function Resources({
+  prideId = HARTFORD_PRIDE_ID,
+  apiBase = API_BASE,
+} = {}) {
   const reduced = useReducedMotion();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState("all");
+  const [remote, setRemote] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let alive = true;
+    setRemote([]);
+    setStatus("loading");
+    setActive("all");
+    fetch(
+      `${apiBase.replace(/\/+$/, "")}/api/pride/${encodeURIComponent(prideId)}/resources`,
+      { signal: controller.signal, headers: { Accept: "application/json" } },
+    )
+      .then((response) => {
+        if (!response.ok) throw new Error(`Resources: ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data.resources))
+          throw new Error("Invalid resource response");
+        if (alive) {
+          setRemote(data.resources);
+          setStatus("ready");
+        }
+      })
+      .catch((error) => {
+        if (alive && error.name !== "AbortError") setStatus("error");
+      });
+    return () => {
+      alive = false;
+      controller.abort();
+    };
+  }, [apiBase, prideId, revision]);
+  const categories = useMemo(() => mergeResources(remote), [remote]);
 
   const reveal = (delay = 0) => ({
     initial: reduced ? false : { opacity: 0, y: 14 },
@@ -119,16 +345,28 @@ export default function Resources() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CATEGORIES
+    return categories
       .filter((c) => active === "all" || c.id === active)
       .map((c) => ({
         ...c,
         items: q
-          ? c.items.filter((i) => [i.label, i.desc, i.tag, c.title].filter(Boolean).join(" ").toLowerCase().includes(q))
+          ? c.items.filter((i) =>
+              [
+                i.label,
+                i.desc,
+                i.tag,
+                c.title,
+                ...(i.links || []).map((l) => `${l.label} ${l.url}`),
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase()
+                .includes(q),
+            )
           : c.items,
       }))
       .filter((c) => c.items.length);
-  }, [query, active]);
+  }, [query, active, categories]);
 
   const total = visible.reduce((sum, c) => sum + c.items.length, 0);
 
@@ -141,20 +379,34 @@ export default function Resources() {
       <section className="hrs-hero hrs-container" aria-labelledby="hrs-title">
         <motion.div className="hrs-hero-copy" {...reveal()}>
           <p className="hrs-eyebrow">Hartford Pride Center · Resources</p>
-          <h1 id="hrs-title">Support,<br /><em>whenever</em> you <span className="hrs-underline">need it.</span></h1>
+          <h1 id="hrs-title">
+            Support,
+            <br />
+            <em>whenever</em> you{" "}
+            <span className="hrs-underline">need it.</span>
+          </h1>
           <p className="hrs-lede">
-            Support, safety, education, advocacy, and mutual aid — curated for community members seeking
-            immediate help, legal information, bystander assistance, wellness support, and trusted organizations.
+            Support, safety, education, advocacy, and mutual aid — curated for
+            community members seeking immediate help, legal information,
+            bystander assistance, wellness support, and trusted organizations.
           </p>
-          <a className="hrs-jump" href="#hrs-board">Browse the resource board <FaArrowRight aria-hidden="true" /></a>
+          <a className="hrs-jump" href="#hrs-board">
+            Browse the resource board <FaArrowRight aria-hidden="true" />
+          </a>
         </motion.div>
 
-        <motion.aside className="hrs-help" aria-labelledby="hrs-help-title" {...reveal(0.1)}>
+        <motion.aside
+          className="hrs-help"
+          aria-labelledby="hrs-help-title"
+          {...reveal(0.1)}
+        >
           <div className="hrs-help-head">
             <span>Need to talk to someone right now?</span>
             <FaHeart aria-hidden="true" />
           </div>
-          <h2 id="hrs-help-title" className="hrs-sr-only">Get help now</h2>
+          <h2 id="hrs-help-title" className="hrs-sr-only">
+            Get help now
+          </h2>
           <ul className="hrs-help-list">
             {URGENT.map((line) => (
               <li key={line.name}>
@@ -162,46 +414,93 @@ export default function Resources() {
                 <small>{line.note}</small>
                 <div className="hrs-help-actions">
                   {line.actions.map(({ label, href, icon: Icon }) => (
-                    <a key={label} href={href}><Icon aria-hidden="true" /> {label}</a>
+                    <a key={label} href={href}>
+                      <Icon aria-hidden="true" /> {label}
+                    </a>
                   ))}
                 </div>
               </li>
             ))}
           </ul>
           <RainbowBar className="hrs-help-rainbow" />
-          <p className="hrs-help-foot">In immediate danger? <a href="tel:911">Call 911</a>.</p>
+          <p className="hrs-help-foot">
+            In immediate danger? <a href="tel:911">Call 911</a>.
+          </p>
         </motion.aside>
       </section>
 
       {/* ================= NOTICEBOARD ================= */}
-      <section id="hrs-board" className="hrs-board" aria-labelledby="hrs-board-title">
+      <section
+        id="hrs-board"
+        className="hrs-board"
+        aria-labelledby="hrs-board-title"
+      >
         <div className="hrs-container">
           <div className="hrs-section-heading">
             <div>
               <p className="hrs-eyebrow">Pinned with Pride</p>
-              <h2 id="hrs-board-title">Your resource <em>noticeboard.</em></h2>
+              <h2 id="hrs-board-title">
+                Your resource <em>noticeboard.</em>
+              </h2>
             </div>
-            <p>Find support. Find your people.<br />There’s help for you here.</p>
+            <p>
+              Find support. Find your people.
+              <br />
+              There’s help for you here.
+            </p>
           </div>
 
           <div className="hrs-tools">
             <label className="hrs-search">
               <span className="hrs-sr-only">Search resources</span>
               <FaSearch aria-hidden="true" />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search resources, places, or topics…" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search resources, places, or topics…"
+              />
             </label>
-            <div className="hrs-chips" role="group" aria-label="Filter by category">
-              {[{ id: "all", chip: "All", color: "#71378b" }, ...CATEGORIES].map((c) => (
-                <button key={c.id} type="button" aria-pressed={active === c.id} onClick={() => setActive(c.id)} style={{ "--chip": c.color }}>
+            <div
+              className="hrs-chips"
+              role="group"
+              aria-label="Filter by category"
+            >
+              {[
+                { id: "all", chip: "All", color: "#71378b" },
+                ...categories,
+              ].map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={active === c.id}
+                  onClick={() => setActive(c.id)}
+                  style={{ "--chip": c.color }}
+                >
                   {c.chip}
                 </button>
               ))}
             </div>
           </div>
           <p className="hrs-count" role="status">
-            {total} {total === 1 ? "resource" : "resources"}{query.trim() ? ` matching “${query.trim()}”` : ""}
+            {total} {total === 1 ? "resource" : "resources"}
+            {query.trim() ? ` matching “${query.trim()}”` : ""}
           </p>
 
+          {status === "loading" && (
+            <p className="hrs-sync" role="status">
+              Loading additional community resources…
+            </p>
+          )}
+          {status === "error" && (
+            <div className="hrs-sync" role="status">
+              Additional community resources are temporarily unavailable. The
+              regular directory is still available.{" "}
+              <button type="button" onClick={() => setRevision((v) => v + 1)}>
+                Try again
+              </button>
+            </div>
+          )}
           {visible.length ? (
             <div className="hrs-grid">
               {visible.map((cat, index) => {
@@ -210,12 +509,17 @@ export default function Resources() {
                   <motion.section
                     key={cat.id}
                     className="hrs-card"
-                    style={{ "--card-color": cat.color, "--card-wash": cat.wash }}
+                    style={{
+                      "--card-color": cat.color,
+                      "--card-wash": cat.wash,
+                    }}
                     aria-labelledby={`hrs-${cat.id}`}
                     {...reveal(index * 0.05)}
                   >
                     <header className="hrs-card-head">
-                      <span className="hrs-card-icon" aria-hidden="true"><Icon /></span>
+                      <span className="hrs-card-icon" aria-hidden="true">
+                        <Icon />
+                      </span>
                       <div>
                         <h3 id={`hrs-${cat.id}`}>{cat.title}</h3>
                         <p>{cat.blurb}</p>
@@ -223,18 +527,76 @@ export default function Resources() {
                     </header>
                     <ul className="hrs-items">
                       {cat.items.map((item) => (
-                        <li key={item.label}>
-                          <a href={item.link} target="_blank" rel="noopener noreferrer">
-                            <span className="hrs-item-copy">
-                              <span className="hrs-item-title">
-                                <strong>{item.label}</strong>
-                                {item.tag && <small>{item.tag}</small>}
+                        <li key={item.id || item.label}>
+                          {item.managed ? (
+                            <div className="hrs-managed">
+                              {item.image && (
+                               <div className="hrs-resource-thumb" style={{ "--image-bg": item.imageBg }}>
+  <img
+    className="hrs-resource-image"
+    src={item.image}
+    alt=""
+    loading="lazy"
+    onError={e => { e.currentTarget.hidden = true; }}
+  />
+</div>
+                              )}
+                              <div className="hrs-item-copy">
+                                <span className="hrs-item-title">
+                                  <strong>{item.label}</strong>
+                                  <small>Community resource</small>
+                                </span>
+                                {item.desc && (
+                                  <span className="hrs-item-desc hrs-managed-desc">
+                                    {item.desc}
+                                  </span>
+                                )}
+                                {!!item.links.length && (
+                                  <div className="hrs-resource-links">
+                                    {item.links.map((link, index) => (
+                                      <a
+                                        key={`${link.url}-${index}`}
+                                        href={link.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        {link.label}{" "}
+                                        <FaArrowRight aria-hidden="true" />
+                                        <span className="hrs-sr-only">
+                                          {" "}
+                                          (opens in a new tab)
+                                        </span>
+                                      </a>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <a
+                              href={item.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <span className="hrs-item-copy">
+                                <span className="hrs-item-title">
+                                  <strong>{item.label}</strong>
+                                  {item.tag && <small>{item.tag}</small>}
+                                </span>
+                                <span className="hrs-item-desc">
+                                  {item.desc}
+                                </span>
                               </span>
-                              <span className="hrs-item-desc">{item.desc}</span>
-                            </span>
-                            <FaArrowRight className="hrs-item-arrow" aria-hidden="true" />
-                            <span className="hrs-sr-only"> (opens in a new tab)</span>
-                          </a>
+                              <FaArrowRight
+                                className="hrs-item-arrow"
+                                aria-hidden="true"
+                              />
+                              <span className="hrs-sr-only">
+                                {" "}
+                                (opens in a new tab)
+                              </span>
+                            </a>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -246,35 +608,76 @@ export default function Resources() {
             <div className="hrs-empty">
               <strong>No matches yet</strong>
               <p>Try another word, or show every category.</p>
-              <button type="button" onClick={() => { setQuery(""); setActive("all"); }}>Clear search</button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setActive("all");
+                }}
+              >
+                Clear search
+              </button>
             </div>
           )}
         </div>
       </section>
 
       {/* ================= FEATURED: PERSEUS ================= */}
-      <section className="hrs-container hrs-featured-wrap" aria-labelledby="hrs-perseus-title">
+      <section
+        className="hrs-container hrs-featured-wrap"
+        aria-labelledby="hrs-perseus-title"
+      >
         <motion.article className="hrs-featured" {...reveal()}>
           <div className="hrs-featured-copy">
-            <span className="hrs-featured-icon" aria-hidden="true"><FaShieldAlt /></span>
+            <span className="hrs-featured-icon" aria-hidden="true">
+              <FaShieldAlt />
+            </span>
             <p className="hrs-eyebrow">Featured · Community safety</p>
-            <h2 id="hrs-perseus-title">The Perseus <em>Project.</em></h2>
+            <h2 id="hrs-perseus-title">
+              The Perseus <em>Project.</em>
+            </h2>
             <p>
-              Community-based rapid response, bystander aid, know-your-rights access, whistle distribution, and
-              mutual support tools helping people protect one another, stay informed, and mobilize safely in the
-              face of threats, violence, and injustice.
+              Community-based rapid response, bystander aid, know-your-rights
+              access, whistle distribution, and mutual support tools helping
+              people protect one another, stay informed, and mobilize safely in
+              the face of threats, violence, and injustice.
             </p>
           </div>
           <ul className="hrs-perseus-links">
-            {PERSEUS_LINKS.map(({ label, value, href, icon: Icon, external, highlight, wide }) => (
-              <li key={label} className={`${highlight ? "is-highlight" : ""} ${wide ? "is-wide" : ""}`}>
-                <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                  <span className="hrs-perseus-icon" aria-hidden="true"><Icon /></span>
-                  <span className="hrs-perseus-text"><small>{label}</small><strong>{value}</strong></span>
-                  {external && <span className="hrs-sr-only"> (opens in a new tab)</span>}
-                </a>
-              </li>
-            ))}
+            {PERSEUS_LINKS.map(
+              ({
+                label,
+                value,
+                href,
+                icon: Icon,
+                external,
+                highlight,
+                wide,
+              }) => (
+                <li
+                  key={label}
+                  className={`${highlight ? "is-highlight" : ""} ${wide ? "is-wide" : ""}`}
+                >
+                  <a
+                    href={href}
+                    {...(external
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                  >
+                    <span className="hrs-perseus-icon" aria-hidden="true">
+                      <Icon />
+                    </span>
+                    <span className="hrs-perseus-text">
+                      <small>{label}</small>
+                      <strong>{value}</strong>
+                    </span>
+                    {external && (
+                      <span className="hrs-sr-only"> (opens in a new tab)</span>
+                    )}
+                  </a>
+                </li>
+              ),
+            )}
           </ul>
         </motion.article>
       </section>
@@ -282,16 +685,27 @@ export default function Resources() {
       {/* ================= SUGGEST A RESOURCE ================= */}
       <section className="hrs-band">
         <div className="hrs-container">
-          <span className="hrs-band-star" aria-hidden="true"><FaGlobeAmericas /></span>
+          <span className="hrs-band-star" aria-hidden="true">
+            <FaGlobeAmericas />
+          </span>
           <p className="hrs-eyebrow">Always growing</p>
-          <h2>Know a resource <em>we should add?</em></h2>
-          <p>We’re continually expanding this library of support and mutual aid. Tell us about a local organization, hotline, or service that cares for our community.</p>
-          <Link to="/contact" className="hrs-button-light">Suggest a resource <FaArrowRight aria-hidden="true" /></Link>
+          <h2>
+            Know a resource <em>we should add?</em>
+          </h2>
+          <p>
+            We’re continually expanding this library of support and mutual aid.
+            Tell us about a local organization, hotline, or service that cares
+            for our community.
+          </p>
+          <Link to="/contact" className="hrs-button-light">
+            Suggest a resource <FaArrowRight aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
       <p className="hrs-disclaimer hrs-container">
-        Hartford Pride Center shares these links for information. We aren’t affiliated with every organization listed.
+        Hartford Pride Center shares these links for information. We aren’t
+        affiliated with every organization listed.
       </p>
       <RainbowBar />
     </div>
@@ -299,7 +713,13 @@ export default function Resources() {
 }
 
 function RainbowBar({ className = "" }) {
-  return <div className={`hrs-rainbow ${className}`} aria-hidden="true">{RAINBOW.map((c) => <span key={c} style={{ backgroundColor: c }} />)}</div>;
+  return (
+    <div className={`hrs-rainbow ${className}`} aria-hidden="true">
+      {RAINBOW.map((c) => (
+        <span key={c} style={{ backgroundColor: c }} />
+      ))}
+    </div>
+  );
 }
 
 const STYLES = `
@@ -387,6 +807,17 @@ const STYLES = `
 .hrs-empty p{font-size:12px;color:var(--muted);margin-top:4px!important}
 .hrs-empty button{margin-top:14px;min-height:40px;padding:8px 16px;border:0;border-radius:999px;background:#5a2f72;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
 
+/* Community resources from Encorbit */
+.hrs-sync{margin-top:10px;font-size:12px;color:#654360;overflow-wrap:anywhere}
+.hrs-sync button{border:1px solid #bda4c4;background:#fffdfb;color:#71378b;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700}
+.hrs-managed{display:flex;align-items:flex-start;gap:12px;padding:13px 8px;min-width:0}
+.hrs-resource-image{width:76px;height:76px;flex-shrink:0;object-fit:cover;border-radius:9px;border:1px solid #d9c9d6;background:#fff}
+.hrs-resource-image[hidden]{display:none}
+.hrs-managed-desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.hrs-resource-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.hrs-resource-links a{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;min-height:36px;border:1px solid color-mix(in srgb,var(--card-color) 25%,white);background:#fffc;color:var(--card-color);font-size:11px;font-weight:750;overflow-wrap:anywhere;max-width:100%}
+.hrs-resource-links svg{flex-shrink:0;font-size:10px}
+@media(max-width:520px){.hrs-resource-image{width:56px;height:56px}.hrs-managed{gap:9px}.hrs-resource-links a{min-height:40px}}
 /* Featured */
 .hrs-featured-wrap{padding-top:52px;padding-bottom:52px}
 .hrs-featured{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start;padding:clamp(22px,3vw,34px);background:linear-gradient(140deg,#f5e3ff,#e6efff);border:1px solid #ccb0e4;border-radius:6px 6px 20px 6px;box-shadow:0 9px 22px #61416912}
@@ -417,7 +848,25 @@ const STYLES = `
 .hrs-button-light svg{font-size:11px}
 
 .hrs-disclaimer{padding-block:18px;text-align:center;font-size:11px;color:#86788c}
-
+.hrs-resource-thumb{
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  width:88px;
+  height:88px;
+  padding:8px;
+  border-radius:14px;
+  border:1px solid #555;
+  background:linear-gradient(145deg,#686868,#363636 60%,#171717);
+  box-shadow:inset 0 1px 0 #ffffff20,0 3px 8px #00000025;
+}
+.hrs-resource-image{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  border-radius:10px;
+  background:transparent;
+}
 @media(max-width:1050px){.hrs-hero h1{letter-spacing:-2.4px}.hrs-featured{grid-template-columns:1fr}}
 @media(max-width:760px){
   .hrs-container{padding-inline:12px}

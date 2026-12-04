@@ -221,7 +221,7 @@ export default function HartfordCityPride() {
 
   return <><style>{STYLES}</style>{intro ? <PrideWelcome onComplete={finish}/> : <main ref={main} tabIndex={-1} className="hcp3-scope hcp3-page" aria-label="Capital City Pride"><div className="hcp3-rainbow" aria-hidden="true"/>
 
-    <PrideHero festival date={<ExternalLink href="https://karaoverse.com/venue/capital-city-pride"><FaCalendarAlt aria-hidden="true"/>{annual.loading ? "Finding our festival date…" : formatDate(annual.data?.date)} <span aria-hidden="true">↗</span></ExternalLink>}><PrideQuickNav/></PrideHero>
+    <PrideHero festival date={<ExternalLink href="https://encorbit.com/venue/capital-city-pride"><FaCalendarAlt aria-hidden="true"/>{annual.loading ? "Finding our festival date…" : formatDate(annual.data?.date)} <span aria-hidden="true">↗</span></ExternalLink>}><PrideQuickNav/></PrideHero>
 
     <AnnualPrideEventDetails event={annual.data} loading={annual.loading} error={annual.error} onRetry={annual.retry}/>
 

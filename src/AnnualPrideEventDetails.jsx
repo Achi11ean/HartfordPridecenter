@@ -182,7 +182,7 @@ function People({ people, hosts = false }) {
 
     // Retain the existing featured-host route; itinerary hosts use /host/:slug.
 
-    const href = person.slug ? `https://karaoverse.com/${hosts ? "" : "artist/"}${person.slug}` : "";
+    const href = person.slug ? `https://encorbit.com/${hosts ? "" : "artist/"}${person.slug}` : "";
 
     const content = <><CommunityImage className="ape-portrait" src={hosts ? person.photo_url || "/default-dj.png" : person.image_url} alt={name || "Pride performer"}/><strong>{name}</strong><small>{hosts ? "DJ · Host" : "Featured artist"}</small></>;
 
