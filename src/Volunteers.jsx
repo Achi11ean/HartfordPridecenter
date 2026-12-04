@@ -1,517 +1,115 @@
-// Volunteers.jsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useAuth } from "./AuthContext";
 
 const API = "https://singspacebackend.onrender.com";
-
+const FIELDS = [["name", "Full name", "text"], ["email", "Email address", "email"], ["phone", "Phone number", "tel"], ["interest", "Volunteer interest", "text"]];
+const clean = value => String(value ?? "").trim();
+function Icon({ name, size = 18 }) {
+  const paths = {
+    heart: <path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.5a5.5 5.5 0 0 0 0-7.8Z" />,
+    users: <><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-17a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v3"/></>,
+    mail: <><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></>,
+    phone: <path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2z"/>,
+    search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
+    edit: <><path d="m15 5 4 4M4 20l5-1L21 7l-4-4L5 15z"/></>,
+    trash: <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,
+    refresh: <><path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 14-2l1 6M4 12l1 6a8 8 0 0 0 14-2"/></>,
+    chat: <path d="M21 11a9 9 0 0 1-9 9H4l-3 2 2-6a9 9 0 1 1 18-5Z"/>,
+    check: <path d="m5 12 4 4L19 6"/>,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.heart}</svg>;
+}
 export default function Volunteers() {
-const { prideId, role, isAdmin, isStaff } = useAuth();
-
+  const { prideId } = useAuth();
   const [volunteers, setVolunteers] = useState([]);
   const [loading, setLoading] = useState(true);
-
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [query, setQuery] = useState("");
+  const [interest, setInterest] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [editForm, setEditForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    interest: "",
-    message: "",
-  });
-
-  // ─────────────────────────────────────────────
-  // Fetch Volunteers
-  // ─────────────────────────────────────────────
-  const fetchVolunteers = async () => {
-    if (!prideId) {
-      console.warn("[Volunteers] No prideId, abort fetch");
-      return;
-    }
-
-    console.log("[Volunteers] Fetching for prideId:", prideId);
-
+  const [editForm, setEditForm] = useState({});
+  const [busy, setBusy] = useState(null);
+  const [loadedPride, setLoadedPride] = useState(null);
+  const session = useRef(prideId);
+  session.current = prideId;
+  useEffect(() => {
+    setEditingId(null); setBusy(null); setQuery(""); setInterest("");
+  }, [prideId]);
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true); setError("");
+    if (!prideId) { setVolunteers([]); setLoadedPride(null); setLoading(false); return () => { active = false; controller.abort(); }; }
+    axios.get(`${API}/api/pride/${prideId}/volunteers`, { signal: controller.signal })
+      .then(({ data }) => { if (active) { setVolunteers(Array.isArray(data) ? data : []); setLoadedPride(prideId); } })
+      .catch(err => { if (active && !axios.isCancel(err)) setError(err.response?.data?.error || "Unable to load volunteer submissions."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [prideId, revision]);
+  const records = loadedPride === prideId ? volunteers : [];
+  const interests = useMemo(() => [...new Set(records.map(v => clean(v.interest)).filter(Boolean))].sort((a,b) => a.localeCompare(b)), [records]);
+  const visible = useMemo(() => records.filter(v => (!interest || clean(v.interest) === interest) && [v.name,v.email,v.phone,v.interest,v.message].some(value => clean(value).toLowerCase().includes(query.trim().toLowerCase()))), [records, interest, query]);
+  const refresh = () => setRevision(n => n + 1);
+  const openEdit = v => { setEditingId(v.id); setEditForm(Object.fromEntries([...FIELDS.map(([key]) => key), "message"].map(key => [key, clean(v[key])]))); };
+  const saveEdit = async e => {
+    e.preventDefault(); if (busy !== null || !prideId) return;
+    const id = editingId, owner = prideId; setBusy(id);
     try {
-      const res = await axios.get(
-        `${API}/api/pride/${prideId}/volunteers`
-      );
-
-      console.log("[Volunteers] Fetch response:", res.data);
-      setVolunteers(res.data || []);
-    } catch (err) {
-      console.error("[Volunteers] Fetch error:", err);
-      toast.error("Failed to load volunteers");
-    } finally {
-      setLoading(false);
-    }
+      const { data } = await axios.patch(`${API}/volunteers/${id}`, editForm);
+      if (session.current !== owner) return;
+      setVolunteers(prev => prev.map(v => v.id === id ? { ...v, ...editForm, ...data?.volunteer } : v));
+      setEditingId(null); toast.success("Volunteer updated");
+    } catch (err) { if (session.current === owner) toast.error(err.response?.data?.error || "Update failed"); }
+    finally { if (session.current === owner) setBusy(null); }
   };
-
-useEffect(() => {
-  console.log("🔥 Volunteers mounted", {
-    prideId,
-    role,
-  });
-
-  if (prideId) fetchVolunteers();
-}, [prideId]);
-
-
-  // ─────────────────────────────────────────────
-  // Open Edit
-  // ─────────────────────────────────────────────
-  const openEdit = (v) => {
-    console.log("[Volunteers] Open edit:", v);
-
-    setEditingId(v.id);
-    setEditForm({
-      name: v.name,
-      email: v.email,
-      phone: v.phone || "",
-      interest: v.interest,
-      message: v.message || "",
-    });
-  };
-
-  // ─────────────────────────────────────────────
-  // Save Edit (PATCH)
-  // ─────────────────────────────────────────────
-  const saveEdit = async () => {
-    console.log("[Volunteers] Saving edit:", {
-      id: editingId,
-      payload: editForm,
-    });
-
+  const remove = async v => {
+    if (busy !== null || !prideId || !window.confirm(`Remove ${v.name || "this volunteer"}'s submission?`)) return;
+    const owner = prideId; setBusy(v.id);
     try {
-      const res = await axios.patch(
-        `${API}/volunteers/${editingId}`,
-        {
-          ...editForm,
-        }
-      );
-
-      console.log("[Volunteers] PATCH response:", res.data);
-
-      setVolunteers((prev) =>
-        prev.map((v) =>
-          v.id === editingId ? res.data.volunteer : v
-        )
-      );
-
-      toast.success("Volunteer updated");
-      setEditingId(null);
-    } catch (err) {
-      console.error("[Volunteers] PATCH error:", err);
-      toast.error(err.response?.data?.error || "Update failed");
-    }
-  };
-
-
-  const deleteVolunteer = async (vid) => {
-    if (!window.confirm("Delete this volunteer submission?")) return;
-
-    console.log("[Volunteers] Deleting volunteer:", vid);
-
-    try {
-      await axios.delete(
-        `${API}/volunteers/${vid}`,
-  
-      );
-
-      console.log("[Volunteers] Delete success:", vid);
-
-      setVolunteers((prev) =>
-        prev.filter((v) => v.id !== vid)
-      );
-
+      await axios.delete(`${API}/volunteers/${v.id}`);
+      if (session.current !== owner) return;
+      setVolunteers(prev => prev.filter(item => item.id !== v.id));
+      if (editingId === v.id) setEditingId(null);
       toast.success("Volunteer submission deleted");
-    } catch (err) {
-      console.error("[Volunteers] DELETE error:", err);
-      toast.error(err.response?.data?.error || "Delete failed");
-    }
+    } catch (err) { if (session.current === owner) toast.error(err.response?.data?.error || "Delete failed"); }
+    finally { if (session.current === owner) setBusy(null); }
   };
-
-  // ─────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────
-  if (loading) {
-    return (
-      <div className="text-center text-yellow-300 py-10">
-        Loading volunteer submissions…
-      </div>
-    );
-  }
-
-  return (
-  <div className="space-y-10">
-
-    {/* HEADER */}
-    <div className="flex flex-wrap items-center justify-between gap-5">
-
-      <div className="flex items-center flex-1 gap-4">
-        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-yellow-400/40 to-yellow-500" />
-
-        <div className="px-7 py-3 rounded-full border border-yellow-400/30 bg-gradient-to-r from-yellow-500/15 to-orange-500/10 backdrop-blur-xl shadow-[0_0_35px_rgba(255,210,70,.15)]">
-          <h2 className="text-xl md:text-3xl font-black tracking-[0.25em] uppercase text-yellow-300">
-            🤝 Volunteer Submissions
-          </h2>
-        </div>
-
-        <div className="h-px flex-1 bg-gradient-to-l from-transparent via-yellow-400/40 to-yellow-500" />
-      </div>
-
-      <div className="px-5 py-3 rounded-2xl border border-yellow-400/20 bg-yellow-500/10 backdrop-blur-xl">
-        <div className="text-xs uppercase tracking-[0.35em] text-yellow-400">
-          Applications
-        </div>
-
-        <div className="text-3xl font-black text-white">
-          {volunteers.length}
-        </div>
-      </div>
-
+  return <section className="hpvol" aria-label="Volunteer applications">
+    <style>{STYLES}</style>
+    <div className="hpvol-intro"><span className="hpvol-intro-icon"><Icon name="heart" size={23}/></span><div><strong>Good things grow together.</strong><p>Connect with the people who want to make a difference.</p></div><button type="button" className="hpvol-btn hpvol-refresh" onClick={refresh} disabled={loading || busy !== null || !prideId}><Icon name="refresh" size={16}/> Refresh</button></div>
+    <div className="hpvol-stats">
+      {[["users", records.length, "Applications", "#39745b", "#e7f3eb"], ["mail", records.filter(v => clean(v.email) || clean(v.phone)).length, "With contact info", "#426f9e", "#eaf1fb"], ["heart", interests.length, "Interest areas", "#a74470", "#fbeaf1"]].map(([icon,count,label,color,wash]) => <div className="hpvol-stat" key={label} style={{"--stat-color":color,"--stat-wash":wash}}><span className="hpvol-stat-icon"><Icon name={icon}/></span><div><strong>{loading || error ? "—" : count}</strong><span>{label}</span></div></div>)}
     </div>
-
-    {volunteers.length === 0 ? (
-
-      <div
-        className="
-          rounded-[2rem]
-          overflow-hidden
-          border border-yellow-400/20
-          bg-gradient-to-br
-          from-yellow-400/10
-          via-black
-          to-orange-500/10
-          backdrop-blur-xl
-          shadow-2xl
-          p-16
-          text-center
-        "
-      >
-        <div className="text-7xl mb-6">🙋</div>
-
-        <h3 className="text-3xl font-black text-yellow-300">
-          No Volunteer Applications
-        </h3>
-
-        <p className="mt-4 text-yellow-100/70 max-w-lg mx-auto">
-          When community members volunteer for your event they'll appear here
-          beautifully organized.
-        </p>
-
-      </div>
-
-    ) : (
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-
-        {volunteers.map((v) => (
-
-          <div
-            key={v.id}
-            className="
-              group
-              relative
-              overflow-hidden
-              rounded-[2rem]
-              border border-yellow-400/15
-              bg-gradient-to-br
-              from-yellow-500/10
-              via-slate-950
-              to-orange-500/10
-              backdrop-blur-xl
-              shadow-[0_30px_70px_rgba(0,0,0,.55)]
-              transition-all
-              duration-500
-              hover:-translate-y-2
-              hover:border-yellow-400/40
-            "
-          >
-
-            {/* magical glow */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition duration-700 bg-[radial-gradient(circle_at_top_right,rgba(255,215,0,.16),transparent_45%)]" />
-
-            <div className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(circle_at_15%_15%,rgba(255,215,0,.20),transparent_12%),radial-gradient(circle_at_85%_80%,rgba(255,255,255,.08),transparent_10%)]" />
-
-            <div className="relative z-10 p-7">
-
-              {editingId === v.id ? (
-
-                <>
-                  <div className="grid md:grid-cols-2 gap-4">
-
-                    {["name","email","phone","interest"].map((field)=>(
-                      <input
-                        key={field}
-                        value={editForm[field]}
-                        onChange={(e)=>
-                          setEditForm(prev=>({
-                            ...prev,
-                            [field]:e.target.value
-                          }))
-                        }
-                        placeholder={field.toUpperCase()}
-                        className="
-                          rounded-2xl
-                          p-4
-                          bg-black/40
-                          border border-yellow-400/20
-                          text-yellow-100
-                          placeholder:text-yellow-600
-                          focus:border-yellow-400
-                          focus:outline-none
-                        "
-                      />
-                    ))}
-
-                  </div>
-
-                  <textarea
-                    rows={5}
-                    value={editForm.message}
-                    onChange={(e)=>
-                      setEditForm(prev=>({
-                        ...prev,
-                        message:e.target.value
-                      }))
-                    }
-                    className="
-                      w-full
-                      mt-5
-                      rounded-3xl
-                      p-5
-                      bg-black/40
-                      border border-yellow-400/20
-                      text-yellow-100
-                      placeholder:text-yellow-600
-                    "
-                    placeholder="Volunteer Message..."
-                  />
-
-                  <div className="grid grid-cols-2 gap-4 mt-6">
-
-                    <button
-                      onClick={saveEdit}
-                      className="
-                        py-4
-                        rounded-2xl
-                        bg-gradient-to-r
-                        from-green-300
-                        via-lime-400
-                        to-green-500
-                        text-black
-                        font-black
-                        hover:scale-105
-                        transition
-                      "
-                    >
-                      💾 Save Changes
-                    </button>
-
-                    <button
-                      onClick={()=>setEditingId(null)}
-                      className="
-                        py-4
-                        rounded-2xl
-                        bg-white/10
-                        border border-white/20
-                        text-white
-                        font-bold
-                      "
-                    >
-                      Cancel
-                    </button>
-
-                  </div>
-
-                </>
-
-              ) : (
-
-                <>
-
-                  {/* TOP */}
-
-                  <div className="flex items-start gap-5">
-
-                    <div
-                      className="
-                        relative
-                        h-20
-                        w-20
-                        rounded-full
-                        bg-gradient-to-br
-                        from-yellow-200
-                        via-amber-400
-                        to-orange-600
-                        ring-4
-                        ring-yellow-400/20
-                        shadow-[0_0_35px_rgba(255,210,70,.35)]
-                        flex
-                        items-center
-                        justify-center
-                        shrink-0
-                      "
-                    >
-
-                      <div className="absolute inset-1 rounded-full bg-black/15" />
-
-                      <span className="relative text-3xl font-black text-white">
-                        {v.name?.charAt(0).toUpperCase()}
-                      </span>
-
-                    </div>
-
-                    <div className="flex-1">
-
-                      <div className="flex justify-between items-start gap-3">
-
-                        <div>
-
-                          <h3 className="text-2xl font-black text-yellow-300">
-                            {v.name}
-                          </h3>
-
-                          <p className="text-yellow-100/60">
-                            Volunteer Applicant
-                          </p>
-
-                        </div>
-
-                        <div className="px-4 py-2 rounded-full bg-yellow-500/15 border border-yellow-400/25 text-yellow-300 font-bold text-sm whitespace-nowrap">
-                          🎯 {v.interest}
-                        </div>
-
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  {/* CONTACT */}
-
-                  <div className="grid grid-cols-2 gap-4 mt-7">
-
-                    <div className="rounded-2xl border border-blue-400/20 bg-blue-500/10 p-4">
-
-                      <div className="text-xs uppercase tracking-widest text-blue-300">
-                        Email
-                      </div>
-
-                      <div className="mt-2 text-blue-100 break-all">
-                        {v.email}
-                      </div>
-
-                    </div>
-
-                    <div className="rounded-2xl border border-green-400/20 bg-green-500/10 p-4">
-
-                      <div className="text-xs uppercase tracking-widest text-green-300">
-                        Phone
-                      </div>
-
-                      <div className="mt-2 text-green-100">
-                        {v.phone || "Not Provided"}
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  {/* MESSAGE */}
-
-                  {v.message && (
-
-                    <div className="mt-7">
-
-                      <div className="flex items-center gap-3 mb-3">
-
-                        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-yellow-500/30 to-transparent" />
-
-                        <div className="text-xs tracking-[0.35em] uppercase text-yellow-500 font-bold">
-                          Volunteer Story
-                        </div>
-
-                        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-yellow-500/30 to-transparent" />
-
-                      </div>
-
-                      <div className="
-                        rounded-[1.75rem]
-                        border border-yellow-500/10
-                        bg-gradient-to-br
-                        from-white/5
-                        to-white/[0.02]
-                        p-6
-                      ">
-
-                        <p className="italic text-yellow-100 leading-8">
-                          "{v.message}"
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                  )}
-
-                  {/* BUTTONS */}
-
-                  <div className="grid grid-cols-2 gap-4 mt-8">
-
-                    <button
-                      onClick={()=>openEdit(v)}
-                      className="
-                        py-4
-                        rounded-2xl
-                        font-black
-                        bg-gradient-to-r
-                        from-cyan-300
-                        via-sky-400
-                        to-blue-500
-                        text-black
-                        hover:scale-105
-                        transition
-                      "
-                    >
-                      ✏️ Edit Application
-                    </button>
-
-                    <button
-                      onClick={()=>deleteVolunteer(v.id)}
-                      className="
-                        py-4
-                        rounded-2xl
-                        font-black
-                        bg-gradient-to-r
-                        from-red-500
-                        via-rose-600
-                        to-red-700
-                        text-white
-                        hover:scale-105
-                        transition
-                      "
-                    >
-                      🗑 Remove
-                    </button>
-
-                  </div>
-
-                </>
-
-              )}
-
-            </div>
-
-          </div>
-
-        ))}
-
-      </div>
-
-    )}
-
-  </div>
-);
+    {!prideId ? <div className="hpvol-empty" role="status">No Pride organization is connected to this session.</div> : loading ? <div className="hpvol-empty" role="status"><span className="hpvol-spinner"/>Loading volunteer submissions…</div> : error ? <div className="hpvol-empty" role="alert"><strong>{error}</strong><button type="button" className="hpvol-btn" onClick={refresh}>Try again</button></div> : <>
+      <div className="hpvol-toolbar"><div className="hpvol-search"><Icon name="search" size={17}/><input aria-label="Search volunteers" placeholder="Search volunteers…" value={query} onChange={e => setQuery(e.target.value)}/></div><select aria-label="Filter by interest" value={interest} onChange={e => setInterest(e.target.value)}><option value="">All interests</option>{interests.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
+      <div className="hpvol-list-heading"><h3>Volunteer applications</h3><span aria-live="polite">{visible.length} of {records.length}</span></div>
+      {!visible.length ? <div className="hpvol-empty"><span className="hpvol-empty-icon"><Icon name="heart" size={28}/></span><strong>{records.length ? "No matching volunteers" : "Your community starts here"}</strong><p>{records.length ? "Try a different search or interest." : "New volunteer submissions will appear here when community members sign up."}</p>{records.length > 0 && <button type="button" className="hpvol-btn" onClick={() => { setQuery(""); setInterest(""); }}>Clear filters</button>}</div> : <div className="hpvol-grid">{visible.map(v => <article className="hpvol-card" key={v.id}>
+        {editingId === v.id ? <form className="hpvol-form" onSubmit={saveEdit}><h4>Edit application</h4><div className="hpvol-fields">{FIELDS.map(([key,label,type]) => <label key={key}>{label}<input type={type} value={editForm[key] || ""} required={key === "name" || key === "email"} onChange={e => setEditForm(prev => ({...prev,[key]:e.target.value}))}/></label>)}</div><label>Volunteer message<textarea rows={4} value={editForm.message || ""} onChange={e => setEditForm(prev => ({...prev,message:e.target.value}))}/></label><div className="hpvol-actions"><button className="hpvol-btn hpvol-primary" type="submit" disabled={busy !== null}><Icon name="check" size={15}/>{busy === v.id ? "Saving…" : "Save changes"}</button><button type="button" className="hpvol-btn" disabled={busy !== null} onClick={() => setEditingId(null)}>Cancel</button></div></form> : <>
+          <div className="hpvol-person"><span className="hpvol-avatar">{clean(v.name).split(/\s+/).slice(0,2).map(n => n[0]).join("").toUpperCase() || "?"}</span><div><h4>{v.name || "Unnamed volunteer"}</h4><span>Volunteer applicant</span></div></div>
+          <div className="hpvol-interest"><Icon name="heart" size={14}/>{v.interest || "Interest not specified"}</div>
+          <div className="hpvol-contact"><div><Icon name="mail"/><div><span>Email</span>{clean(v.email) ? <a href={`mailto:${clean(v.email)}`}>{v.email}</a> : <strong>Not provided</strong>}</div></div><div><Icon name="phone"/><div><span>Phone</span>{clean(v.phone) ? <a href={`tel:${clean(v.phone).replace(/[^\d+]/g, "")}`}>{v.phone}</a> : <strong>Not provided</strong>}</div></div></div>
+          {clean(v.message) && <div className="hpvol-message"><span><Icon name="chat" size={15}/>Volunteer message</span><p>{v.message}</p></div>}
+          <div className="hpvol-actions"><button type="button" className="hpvol-btn hpvol-edit" disabled={busy !== null} onClick={() => openEdit(v)}><Icon name="edit" size={15}/> Edit application</button><button type="button" className="hpvol-btn hpvol-remove" disabled={busy !== null} onClick={() => remove(v)}><Icon name="trash" size={15}/>{busy === v.id ? "Removing…" : "Remove"}</button></div>
+        </>}
+      </article>)}</div>}
+    </>}
+  </section>;
 }
+const STYLES = `
+.hpvol{--vol-green:var(--hpsd-accent,#39745b);--vol-wash:var(--hpsd-wash,#e7f3eb);--vol-ink:var(--hpsd-ink,#322c3c);--vol-muted:var(--hpsd-muted,#6d6576);--vol-border:var(--hpsd-border,#e8e1eb);width:100%;min-width:0;color:var(--vol-ink);font:14px/1.55 Inter,system-ui,sans-serif;color-scheme:light;display:grid;gap:14px}
+.hpvol *{box-sizing:border-box}.hpvol h3,.hpvol h4,.hpvol p{margin:0}.hpvol svg{flex-shrink:0}.hpvol button,.hpvol input,.hpvol textarea,.hpvol select{font:inherit}.hpvol button:focus-visible,.hpvol a:focus-visible,.hpvol input:focus-visible,.hpvol textarea:focus-visible,.hpvol select:focus-visible{outline:2px solid var(--vol-green);outline-offset:2px}
+.hpvol-intro{display:flex;align-items:center;gap:11px;padding:13px 15px;border:1px solid #dce8dd;border-radius:12px;background:linear-gradient(110deg,#e7f3eb,#fffaf0 75%,#fbeaf1)}.hpvol-intro-icon,.hpvol-empty-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;background:#fff;color:#39745b;flex-shrink:0}.hpvol-intro>div{min-width:0;flex:1}.hpvol-intro strong{font-size:14px;color:#365b48}.hpvol-intro p{font-size:12px;color:var(--vol-muted);margin-top:3px}
+.hpvol-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.hpvol-stat{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid var(--vol-border);border-radius:11px;background:linear-gradient(145deg,var(--stat-wash),#fff 90%)}.hpvol-stat-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:10px;background:#fff;color:var(--stat-color)}.hpvol-stat strong{display:block;font-size:24px;line-height:1.1;color:var(--stat-color);font-weight:750}.hpvol-stat div>span{display:block;font-size:11px;color:var(--vol-muted);margin-top:4px;overflow-wrap:anywhere}
+.hpvol-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:9px}.hpvol-search{display:flex;align-items:center;gap:8px;border:1px solid var(--vol-border);border-radius:9px;padding:0 10px;color:var(--vol-green);background:#fff}.hpvol-search input{border:0!important;background:transparent!important;padding:10px 0!important;min-width:0;width:100%;color:var(--vol-ink)}.hpvol-search:focus-within{border-color:var(--vol-green)}.hpvol select,.hpvol-form input,.hpvol-form textarea{width:100%;min-width:0;padding:9px 10px;border:1px solid #dddfe0;border-radius:8px;background:#fff;color:var(--vol-ink);font-size:13px;min-height:42px}.hpvol input::placeholder{color:#857d89}.hpvol-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.hpvol-list-heading h3{font-size:14px;font-weight:750;color:var(--vol-ink)}.hpvol-list-heading>span{font-size:11px;color:var(--vol-muted)}
+.hpvol-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.hpvol-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:15px;border:1px solid var(--vol-border);border-top:3px solid #80a990;border-radius:12px;background:linear-gradient(145deg,#f3f8f4,#fff 40%);box-shadow:0 3px 12px #44334906}.hpvol-person{display:flex;align-items:center;gap:10px;min-width:0}.hpvol-avatar{display:grid;place-items:center;width:45px;height:45px;flex-shrink:0;border-radius:13px;background:#e0efe5;border:1px solid #cde2d3;color:#39745b;font-size:16px;font-weight:800}.hpvol-person>div{min-width:0}.hpvol-person h4{font-size:17px;font-weight:750;line-height:1.3;overflow-wrap:anywhere;color:#344b3c}.hpvol-person div>span{font-size:11px;color:var(--vol-muted)}.hpvol-interest{display:flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%;overflow-wrap:anywhere;padding:5px 9px;border-radius:7px;background:var(--vol-wash);color:var(--vol-green);font-size:11px;font-weight:700}
+.hpvol-contact{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.hpvol-contact>div{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid #e9e6eb;border-radius:9px;background:#fff;color:#55769a;min-width:0}.hpvol-contact>div:nth-child(2){color:#39745b}.hpvol-contact>div>div{min-width:0}.hpvol-contact span{display:block;font-size:10px;color:var(--vol-muted);font-weight:650}.hpvol-contact a,.hpvol-contact strong{display:block;font-size:12px;font-weight:600;color:inherit;overflow-wrap:anywhere;text-decoration:none}.hpvol-contact a:hover{text-decoration:underline}.hpvol-message{padding:11px;border-radius:9px;background:#faf8fc;border:1px solid #ece6ef;min-width:0}.hpvol-message>span{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#75528e}.hpvol-message p{margin-top:6px;font-size:13px;line-height:1.65;color:#554b60;white-space:pre-wrap;overflow-wrap:anywhere}
+.hpvol-actions{display:flex;flex-wrap:wrap;gap:7px;padding-top:10px;border-top:1px solid #eee9ef}.hpvol-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 11px;border:1px solid #dfdce3;border-radius:8px;background:#fff;color:#62576c;font-size:12px!important;font-weight:650!important;cursor:pointer;transition:background .15s,border-color .15s}.hpvol-btn:hover{background:#f8f5fa;border-color:#bbaec4}.hpvol-btn:disabled{opacity:.55;cursor:not-allowed}.hpvol-edit,.hpvol-refresh{color:#39745b;border-color:#cce0d1;background:#f3f8f4}.hpvol-edit:hover,.hpvol-refresh:hover{background:#e7f3eb;border-color:#80a990}.hpvol-remove{color:#a34b5a;border-color:#efd9de;background:#fff9fa;margin-left:auto}.hpvol-remove:hover{background:#fbeaf1;border-color:#d5a2ae}.hpvol-primary{background:#39745b;color:#fff;border-color:#39745b}.hpvol-primary:hover{background:#2d6049;border-color:#2d6049}
+.hpvol-form{display:grid;gap:12px}.hpvol-form h4{font-size:15px;color:var(--vol-green)}.hpvol-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hpvol-form label{display:grid;gap:5px;font-size:11px;font-weight:650;color:#62576c;min-width:0}.hpvol-form textarea{resize:vertical}.hpvol-empty{display:grid;justify-items:center;gap:10px;padding:28px 15px;text-align:center;background:#fafcf9;border:1px dashed #d3e3d7;border-radius:12px;color:var(--vol-muted);font-size:13px}.hpvol-empty strong{font-size:16px;color:#39745b}.hpvol-empty p{max-width:380px;font-size:12px}.hpvol-empty-icon{width:54px;height:54px;background:#e7f3eb}.hpvol-spinner{width:23px;height:23px;border:2px solid #dce9df;border-top-color:#39745b;border-radius:50%;animation:hpvol-spin .8s linear infinite}@keyframes hpvol-spin{to{transform:rotate(360deg)}}
+@media(min-width:1300px){.hpvol-contact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.hpvol-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hpvol{gap:10px}.hpvol-intro{padding:10px;gap:8px;flex-wrap:wrap}.hpvol-intro-icon{width:34px;height:34px}.hpvol-intro strong{font-size:12px}.hpvol-intro p{font-size:11px}.hpvol-refresh{min-height:36px;padding:6px 8px}.hpvol-stats{gap:6px}.hpvol-stat{flex-direction:column;align-items:flex-start;gap:6px;padding:9px 7px}.hpvol-stat-icon{width:28px;height:28px}.hpvol-stat-icon svg{width:16px;height:16px}.hpvol-stat strong{font-size:21px}.hpvol-stat div>span{font-size:10px;line-height:1.3}.hpvol-toolbar{grid-template-columns:minmax(0,1fr);gap:6px}.hpvol-card{padding:11px;gap:10px}.hpvol-grid{gap:9px}.hpvol-person h4{font-size:16px}.hpvol-btn{min-height:40px}.hpvol-form input,.hpvol-form textarea,.hpvol select,.hpvol-search input{font-size:16px}.hpvol-fields{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.hpvol-btn{transition:none}.hpvol-spinner{animation:none}}
+`;

@@ -28,7 +28,16 @@ import ManageFunders from "./ManageFunders";
 import CreateSpotlight from "./CreateSpotlight";
 import ManageSpotlights from "./ManageSpotlight";
 
+import PrideManageResources from "./PrideManageResources";
+import PrideAdminMessages from "./PrideAdminMessages";
+import CompetitionManager from "./CompetitionManager";
+import UniversalTicketManagement from "./UniversalTicketManagement";
+import PrideManageGallery from "./PrideManageGallery";
+import ManageMarkets from "./ManageMarkets";
+
 const MODULES = [
+  { id: "market", label: "Pride Market", group: "Programs & outreach", icon: "bag", color: "#e7acf0", description: "Manage community finds, swaps, donations, and participating shops.", action: "Open market", keywords: "store shopping sale swap donate items market vendors" },
+  { id: "gallery", label: "Gallery & Pride TV", group: "Programs & outreach", icon: "gallery", color: "#99d9c5", description: "Share photos in your public gallery and videos on Pride TV.", action: "Open gallery", keywords: "photos images upload videos television media" },
   { id: "staff", label: "Staff", group: "People & community", icon: "people", color: "#b9acf9", description: "Your people. Your shared purpose.", action: "Open staff", keywords: "team members" },
   { id: "volunteers", label: "Volunteers", group: "People & community", icon: "heart", color: "#f4a9cc", description: "Welcome helpers and celebrate their impact.", action: "Open volunteers", keywords: "submissions spotlight" },
   { id: "committees", label: "Committees", group: "People & community", icon: "network", color: "#99d9c5", description: "Bring great people together around a mission.", action: "Open committees", keywords: "create manage public" },
@@ -36,11 +45,24 @@ const MODULES = [
   { id: "sponsors", label: "Sponsors", group: "Partnerships", icon: "spark", color: "#ebc28d", description: "Turn promising connections into partnerships.", action: "Open sponsors", keywords: "prospects convert add manage" },
   { id: "vendors", label: "Vendors", group: "Partnerships", icon: "bag", color: "#a7d4a3", description: "Coordinate the businesses that show up for Pride.", action: "Open vendors", keywords: "add manage businesses" },
   { id: "funders", label: "Funders", group: "Partnerships", icon: "gift", color: "#e7acf0", description: "Build relationships that support your mission.", action: "Open funders", keywords: "create manage funding" },
+  { id: "competitions", label: "Competitions", group: "Programs & outreach", icon: "spark", color: "#efbf80", description: "Manage competition dates, contestants, judges, and results.", action: "Open competitions", keywords: "encorbitjudges contests judging scores ballots criteria crowd voting finals" },
   { id: "events", label: "Events", group: "Programs & outreach", icon: "calendar", color: "#f3a997", description: "Make room for your next meaningful gathering.", action: "Request an event", keywords: "request event planning" },
+  { id: "resources", label: "Resources", group: "Programs & outreach", icon: "contact", color: "#99d9c5", description: "Manage resource links, images, and categories for your Pride center.", action: "Manage resources", keywords: "directory guides support community links add edit upload image" },
   { id: "services", label: "Services", group: "Programs & outreach", icon: "grid", color: "#94d7da", description: "Manage what your network has to offer.", action: "Open services", keywords: "add manage service" },
   { id: "messaging", label: "Messaging", group: "Programs & outreach", icon: "message", color: "#a9bafa", description: "Keep conversations moving forward.", action: "Open messaging", keywords: "inbox messages communication" },
   { id: "newsletters", label: "Newsletters", group: "Programs & outreach", icon: "mail", color: "#e9b3cd", description: "Share your story with the people who care.", action: "Open newsletters", keywords: "subscribers create past letters" },
+  { id: "support", label: "Encorbit Support", group: "Administration", icon: "message", color: "#e8b5f5", description: "Contact the Encorbit support team and review your private replies.", action: "Open support", keywords: "support help admin message tickets assistance walkthrough" },
   { id: "admins", label: "Admins", group: "Administration", icon: "shield", color: "#b9bdd2", description: "Manage the people entrusted with your network.", action: "Open admins", keywords: "admin administrators access" },
+  {
+  id: "tickets",
+  label: "Box Office",
+  group: "Programs & outreach",
+  icon: "calendar",
+  color: "#efbf80",
+  description: "Manage ticketed events, sales, and guest check-in.",
+  action: "Open box office",
+  keywords: "tickets ticketing admissions orders guests check-in revenue",
+},
 ];
 const GROUPS = [...new Set(MODULES.map((item) => item.group))];
 const FLAGS = [
@@ -65,6 +87,7 @@ const SUBTABS = {
 
 function Icon({ name, size = 20, ...props }) {
   const paths = {
+    gallery: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="2" /><path d="m3 17 6-6 4 4 3-3 5 5" /></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
     people: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5" /></>,
     heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />,
@@ -112,7 +135,7 @@ function PrideIntro({ onComplete }) {
       <h1 className="pn-neon" aria-label="Pride Network">
         {["Pride", "Network"].map((word, wordIndex) => <span className="pn-neon-word" key={word} aria-hidden="true">{[...word].map((letter, i) => <span key={i} style={{ "--neon": NEON[(i + wordIndex * 5) % NEON.length], "--letter-delay": `${400 + (i + wordIndex * 5) * 85}ms` }}>{letter}</span>)}</span>)}
       </h1>
-      <p className="pn-powered">Powered by <strong>Karaoverse</strong></p>
+      <p className="pn-powered">Powered by <strong>Encorbit</strong></p>
       <button ref={skipRef} type="button" className="pn-skip" onClick={onComplete}>Skip intro <Icon name="arrow" size={14} /></button>
       <div className="pn-intro-progress" aria-hidden="true"><span /></div>
     </div>
@@ -121,7 +144,10 @@ function PrideIntro({ onComplete }) {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const { isAuthenticated, isAdmin, user, logout } = useAuth();
+  const { isAuthenticated, isAdmin, user, logout, token, authToken, prideId: sessionPrideId, adminId: sessionAdminId, loaded } = useAuth();
+  const prideId = sessionPrideId ?? user?.pride_id;
+  const adminId = sessionAdminId ?? user?.id;
+  const sessionToken = token ?? authToken;
   const [activeTab, setActiveTab] = useState("home");
   const [subTabs, setSubTabs] = useState({ services: "add", newsletters: "subscribers", committees: "create", funders: "create", volunteers: "create_spotlight", sponsors: "add_prospect" });
   const [showCreate, setShowCreate] = useState(false);
@@ -135,8 +161,8 @@ export default function AdminDashboard() {
 
   // Preserve the original admin guard and login destination.
   useEffect(() => {
-    if (!isAuthenticated || !isAdmin) navigate("/login");
-  }, [isAuthenticated, isAdmin, navigate]);
+    if (loaded !== false && (!isAuthenticated || !isAdmin)) navigate("/login", { replace: true });
+  }, [loaded, isAuthenticated, isAdmin, navigate]);
 
   useEffect(() => {
     if (!showIntro && shouldFocusHeading.current) {
@@ -165,7 +191,8 @@ export default function AdminDashboard() {
     setQuery("");
     if (id === activeTab) { headingRef.current?.focus({ preventScroll: true }); shouldFocusHeading.current = false; }
   };
-  const handleLogout = () => { logout(); navigate("/login"); };
+  const handleLogout = useCallback(() => { logout(); navigate("/login", { replace: true }); }, [logout, navigate]);
+  const moduleProps = { prideId, adminId, token: sessionToken, authToken: sessionToken, user, onUnauthorized: handleLogout };
   const current = MODULES.find((item) => item.id === activeTab);
   const filtered = MODULES.filter((item) => `${item.label} ${item.group} ${item.keywords}`.toLowerCase().includes(query.trim().toLowerCase()));
   const displayName = user?.name?.trim() || "friend";
@@ -176,6 +203,12 @@ export default function AdminDashboard() {
 
   const renderContent = () => {
     switch (activeTab) {
+      case "market": return <ManageMarkets {...moduleProps} />;
+      case "gallery": return <PrideManageGallery key={`${prideId}:${adminId}`} {...moduleProps} />;
+      case "resources": return <PrideManageResources {...moduleProps} />;
+      case "support": return <PrideAdminMessages {...moduleProps} />;
+      case "competitions": return <CompetitionManager ownerRole="pride" {...moduleProps} />;
+      case "tickets": return <UniversalTicketManagement role="pride" {...moduleProps} />;
       case "admins": return <Admin />;
       case "staff": return <Staff />;
       case "contacts": return <ManageContacts />;
@@ -190,14 +223,14 @@ export default function AdminDashboard() {
       case "committees": return currentSubTab === "create" ? <CreateCommittee /> : currentSubTab === "manage" ? <ManageCommittee /> : <CommitteesPublic />;
       case "volunteers": return currentSubTab === "submissions" ? <Volunteers /> : currentSubTab === "create_spotlight" ? <CreateSpotlight /> : <ManageSpotlights />;
       case "services": return currentSubTab === "add" ? <CreateServices /> : <ManageServices />;
-      // Keep the original newsletter IDs and props exactly as provided.
-      case "newsletters": return currentSubTab === "subscribers" ? <ManageSubscribers prideId={2} /> : currentSubTab === "create" ? <CreateNewsletters prideId={2} /> : <PastNewsletters prideId={user?.pride_id} />;
+      // Preserve Hartford’s existing ID fallback for legacy newsletter components.
+      case "newsletters": return currentSubTab === "subscribers" ? <ManageSubscribers prideId={prideId ?? 2} /> : currentSubTab === "create" ? <CreateNewsletters prideId={prideId ?? 2} /> : <PastNewsletters prideId={prideId ?? 2} />;
       case "sponsors": return currentSubTab === "add" ? <Sponsor /> : currentSubTab === "manage" ? <Sponsors /> : currentSubTab === "add_prospect" ? <CreateProspect /> : <ManageProspects onConvert={() => setSubTabs((previous) => ({ ...previous, sponsors: "add" }))} />;
       default: return null;
     }
   };
 
-  if (!isAuthenticated || !isAdmin) return null;
+  if (loaded === false || !isAuthenticated || !isAdmin) return null;
   if (showIntro) return <><style>{STYLES}</style><PrideIntro onComplete={finishIntro} /></>;
 
   return <div className="pn-center">
@@ -205,7 +238,7 @@ export default function AdminDashboard() {
     <a className="pn-skip-content" href="#pn-main">Skip to workspace</a>
     <div className="pn-shell">
       <header className="pn-topbar">
-        <button type="button" className="pn-brand" onClick={() => openModule("home")} aria-label="Pride Network command center home"><span className="pn-brand-mark"><Icon name="spark" size={24} /></span><span><strong>Pride Network</strong><small>Powered by Karaoverse</small></span></button>
+        <button type="button" className="pn-brand" onClick={() => openModule("home")} aria-label="Pride Network command center home"><span className="pn-brand-mark"><Icon name="spark" size={24} /></span><span><strong>Hartford Pride Center</strong><small>Pride Network · Powered by Encorbit</small></span></button>
         <form className="pn-search" role="search" onSubmit={(event) => { event.preventDefault(); if (filtered.length) openModule(filtered[0].id); }}>
           <Icon name="search" size={18} /><input ref={searchRef} aria-label="Find a tool" placeholder="Find a tool…" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" aria-controls={query.trim() ? "pn-search-results" : undefined} />
           {query ? <button type="button" className="pn-search-clear" aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><Icon name="close" size={15} /></button> : <kbd>⌘ / Ctrl K</kbd>}
@@ -227,15 +260,19 @@ export default function AdminDashboard() {
         <main className="pn-main" id="pn-main" tabIndex={-1}>
           {activeTab === "home" ? <>
             <section className="pn-welcome">
-              <div className="pn-welcome-copy"><p className="pn-eyebrow"><span /> Your community, connected</p><h1 ref={headingRef} tabIndex={-1}>A little pride.<br /><em>A world of possibility.</em></h1><p className="pn-welcome-text">Welcome back, {firstName}. Your people, partnerships, and next big moments — all in one place.</p><div className="pn-welcome-actions"><button type="button" className="pn-primary" onClick={() => openModule("events")}><Icon name="plus" size={17} /> Request an event</button><button type="button" className="pn-text-button" onClick={() => openModule("messaging")}>Open messaging <Icon name="arrow" size={16} /></button></div></div>
+              <div className="pn-welcome-copy"><p className="pn-eyebrow"><span /> Your community, connected</p><h1 ref={headingRef} tabIndex={-1}>A little pride.<br /><em>A world of possibility.</em></h1><p className="pn-welcome-text">Welcome back, {firstName}. Your people, partnerships, and next big moments — all in one place.</p><div className="pn-welcome-actions"><button type="button" className="pn-primary" onClick={() => openModule("events")}><Icon name="plus" size={17} /> Request an event</button><button type="button" className="pn-text-button" onClick={() => openModule("messaging")}>Open messaging <Icon name="arrow" size={16} /></button><button type="button" className="pn-text-button" onClick={() => openModule("support")}>Encorbit Support <Icon name="arrow" size={16} /></button></div></div>
               <div className="pn-welcome-art" aria-hidden="true"><div className="pn-orbit pn-orbit-one" /><div className="pn-orbit pn-orbit-two" /><div className="pn-art-center"><Icon name="spark" size={46} /></div>{FLAGS.slice(0, 6).map((flag, index) => <div className={`pn-art-flag pn-art-flag-${index}`} key={flag.name}><PrideFlag flag={flag} index={index} /></div>)}<span className="pn-art-caption">Many voices. One network.</span></div>
             </section>
             <section className="pn-quick-section" aria-labelledby="pn-quick-title"><div className="pn-section-label"><h2 id="pn-quick-title">Make something happen</h2><span>Quick actions</span></div><div className="pn-quick-grid">{[
               { label: "Add a prospect", detail: "Start a partnership", id: "sponsors", sub: "add_prospect", icon: "spark", color: "#ebc28d" },
               { label: "Create a spotlight", detail: "Celebrate your people", id: "volunteers", sub: "create_spotlight", icon: "heart", color: "#f4a9cc" },
               { label: "Write a newsletter", detail: "Share what’s next", id: "newsletters", sub: "create", icon: "mail", color: "#b9acf9" },
+              { label: "Manage Pride Market", detail: "Community shopping", id: "market", icon: "bag", color: "#e7acf0" },
+              { label: "Gallery & Pride TV", detail: "Share your stories", id: "gallery", icon: "gallery", color: "#99d9c5" },
+              { label: "Open box office", detail: "Manage admissions", id: "tickets", icon: "calendar", color: "#efbf80" },
+              { label: "Manage competitions", detail: "Judges and contestants", id: "competitions", icon: "spark", color: "#efbf80" },
               { label: "View your staff", detail: "Bring the team together", id: "staff", icon: "people", color: "#99d9c5" },
-            ].map((item) => <button type="button" key={item.id} className="pn-quick-card" style={{ "--accent": item.color }} onClick={() => openModule(item.id, item.sub)}><span className="pn-tool-icon"><Icon name={item.icon} size={20} /></span><span><strong>{item.label}</strong><small>{item.detail}</small></span><Icon name="arrow" size={16} /></button>)}</div></section>
+            ].map((item) => <button type="button" key={`${item.id}:${item.sub || "default"}`} className="pn-quick-card" style={{ "--accent": item.color }} onClick={() => openModule(item.id, item.sub)}><span className="pn-tool-icon"><Icon name={item.icon} size={20} /></span><span><strong>{item.label}</strong><small>{item.detail}</small></span><Icon name="arrow" size={16} /></button>)}</div></section>
             <section className="pn-tools-section" aria-labelledby="pn-tools-title"><div className="pn-section-label"><div><p className="pn-eyebrow">Your workspace</p><h2 id="pn-tools-title">The right tools. Real impact.</h2></div><span>{MODULES.length} connected tools</span></div><div className="pn-module-grid">{MODULES.map((item) => <button type="button" className="pn-module-card" key={item.id} style={{ "--accent": item.color }} onClick={() => openModule(item.id)}><span className="pn-card-top"><span className="pn-tool-icon"><Icon name={item.icon} size={21} /></span><span className="pn-card-group">{item.group}</span></span><strong className="pn-card-title">{item.label}</strong><span className="pn-card-description">{item.description}</span><span className="pn-card-action">{item.action}<Icon name="arrow" size={16} /></span></button>)}</div></section>
           </> : <>
             <div className="pn-workspace-heading"><div><div className="pn-breadcrumb"><button type="button" onClick={() => openModule("home")}>Command Center</button><span>/</span><span>{current?.group}</span></div><div className="pn-title-row"><span className="pn-tool-icon" style={{ "--accent": current?.color }}><Icon name={current?.icon} size={23} /></span><h1 ref={headingRef} tabIndex={-1}>{current?.label}</h1></div><p>{current?.description}</p></div><span className="pn-workspace-badge">Admin workspace</span></div>
@@ -244,7 +281,7 @@ export default function AdminDashboard() {
               <div className="pn-module-content">{renderContent()}</div>
             </section>
           </>}
-          <footer className="pn-footer"><span>Pride Network <span aria-hidden="true">✦</span> Built for belonging.</span><span>Powered by <strong>Karaoverse</strong></span></footer>
+          <footer className="pn-footer"><span>Pride Network <span aria-hidden="true">✦</span> Built for belonging.</span><span>Powered by <strong>Encorbit</strong></span></footer>
         </main>
       </div>
     </div>
@@ -254,8 +291,8 @@ export default function AdminDashboard() {
 const STYLES = `
 .pn-center,.pn-intro{--pn-bg:#111017;--pn-surface:#1b1923;--pn-line:rgba(226,218,248,.12);--pn-muted:#b4aec2;--pn-text:#f6f1ed;--pn-lilac:#cbbafa;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--pn-text);font-size:14px;line-height:1.5;color-scheme:dark}
 .pn-center *,.pn-intro *{box-sizing:border-box}
-.pn-center{min-height:100vh;background:radial-gradient(ellipse at 85% 0,rgba(113,69,127,.1),transparent 50%),var(--pn-bg);padding:var(--pn-top-offset,88px) 0 20px}
-.pn-shell{width:97%;max-width:1920px;margin-top:60px;margin-left:auto;margin-right:auto}
+.pn-center{min-height:100vh;background:radial-gradient(ellipse at 85% 0,rgba(113,69,127,.1),transparent 50%),var(--pn-bg);padding:var(--pn-top-offset,0px) 0 20px}
+.pn-shell{width:97%;max-width:1920px;margin-top:12px;margin-left:auto;margin-right:auto}
 :where(.pn-center) button,.pn-intro button{font:inherit;cursor:pointer}
 :where(.pn-center) button{color:inherit}
 .pn-center button,.pn-center input,.pn-intro button{-webkit-tap-highlight-color:transparent}
