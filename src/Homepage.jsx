@@ -8,10 +8,11 @@ import {
   FaHandHoldingHeart, FaUsers, FaArrowRight, FaPlay, FaPause,
   FaVolumeUp, FaVolumeMute, FaChevronLeft, FaChevronRight,
   FaExpand, FaCompress, FaRedo, FaTv, FaHeart, FaBookOpen,
-  FaHandsHelping, FaStar, FaPlus, FaMinus, FaImages,
+  FaHandsHelping, FaStar, FaPlus, FaMinus, FaImages, FaHeadphones,
 } from "react-icons/fa";
 import "./App.css";
 import EmailSubscribe from "./EmailSubscribe";
+import HartfordPridePod from "./HartfordPridePod";
 import missConnecticut from "./MissConnecticut";
 
 // Add future local retrospective albums here as well.
@@ -591,12 +592,13 @@ export default function HomePage() {
         </section>
 
         <section className="hpc-container hpc-tv-section" ref={televisionSectionRef} tabIndex={-1} aria-labelledby="hpc-tv-title">
-          <div className="hpc-section-heading"><div><p className="hpc-eyebrow">{mediaMode === "videos" ? "Pride TV" : "Photo Gallery"} · Community spotlight</p><h2 id="hpc-tv-title">Good people.<br className="hpc-mobile-break" /> <em>Great things happening.</em></h2></div><p>{mediaMode === "videos" ? <>A little screen. A bigger connection.<br />Pick a channel and stay a while.</> : <>A little snapshot. A lifetime of memories.<br />Explore our community in pictures.</>}</p></div>
+          <div className="hpc-section-heading"><div><p className="hpc-eyebrow">{mediaMode === "videos" ? "Pride TV" : mediaMode === "podcasts" ? "Pride Pod" : "Photo Gallery"} · Community spotlight</p><h2 id="hpc-tv-title">Good people.<br className="hpc-mobile-break" /> <em>Great things happening.</em></h2></div><p>{mediaMode === "videos" ? <>A little screen. A bigger connection.<br />Pick a channel and stay a while.</> : mediaMode === "podcasts" ? <>Local voices. Shared stories.<br />Listen to Hartford Pride right here.</> : <>A little snapshot. A lifetime of memories.<br />Explore our community in pictures.</>}</p></div>
           <div className="hpc-media-switch" role="group" aria-label="Community media view">
             <button type="button" aria-pressed={mediaMode === "videos"} onClick={() => setMediaMode("videos")}><FaTv aria-hidden="true" /> Pride TV</button>
+            <button type="button" aria-pressed={mediaMode === "podcasts"} onClick={() => setMediaMode("podcasts")}><FaHeadphones aria-hidden="true" /> Pride Pod</button>
             <button type="button" aria-pressed={mediaMode === "images"} onClick={() => setMediaMode("images")}><FaImages aria-hidden="true" /> Photo Gallery</button>
           </div>
-          {mediaMode === "videos" ? <PrideTelevision channelIndex={channelIndex} onChannelChange={setChannelIndex} /> : <HartfordPhotoGallery />}
+          {mediaMode === "videos" ? <PrideTelevision channelIndex={channelIndex} onChannelChange={setChannelIndex} /> : mediaMode === "podcasts" ? <HartfordPridePod /> : <HartfordPhotoGallery />}
         </section>
 
         <section className="hpc-explore-section" aria-labelledby="hpc-explore-title"><div className="hpc-container"><div className="hpc-section-heading"><div><p className="hpc-eyebrow">Pinned with Pride</p><h2 id="hpc-explore-title">Your community <em>noticeboard.</em></h2></div><p>Find support. Make connections.<br />There’s a place for you here.</p></div><nav className="hpc-explore-grid" aria-label="Explore the center">{EXPLORE_LINKS.map((item) => {
