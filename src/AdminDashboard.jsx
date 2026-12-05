@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import ManagePridePod from "./ManagePridePod";
 import Admin from "./Admin";
 import Volunteers from "./Volunteers";
 import Sponsors from "./Sponsors";
@@ -36,6 +37,7 @@ import PrideManageGallery from "./PrideManageGallery";
 import ManageMarkets from "./ManageMarkets";
 
 const MODULES = [
+  { id: "podcasts", label: "Pride Podcasts", group: "Programs & outreach", icon: "play", color: "#cbbafa", description: "Create, edit, publish, and manage your Pride’s podcasts.", action: "Manage podcasts", keywords: "podcast audio spotify apple youtube shows" },
   { id: "market", label: "Pride Market", group: "Programs & outreach", icon: "bag", color: "#e7acf0", description: "Manage community finds, swaps, donations, and participating shops.", action: "Open market", keywords: "store shopping sale swap donate items market vendors" },
   { id: "gallery", label: "Gallery & Pride TV", group: "Programs & outreach", icon: "gallery", color: "#99d9c5", description: "Share photos in your public gallery and videos on Pride TV.", action: "Open gallery", keywords: "photos images upload videos television media" },
   { id: "staff", label: "Staff", group: "People & community", icon: "people", color: "#b9acf9", description: "Your people. Your shared purpose.", action: "Open staff", keywords: "team members" },
@@ -203,6 +205,7 @@ export default function AdminDashboard() {
 
   const renderContent = () => {
     switch (activeTab) {
+      case "podcasts": return <ManagePridePod {...moduleProps} />;
       case "market": return <ManageMarkets {...moduleProps} />;
       case "gallery": return <PrideManageGallery key={`${prideId}:${adminId}`} {...moduleProps} />;
       case "resources": return <PrideManageResources {...moduleProps} />;
