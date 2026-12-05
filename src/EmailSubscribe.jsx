@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
    EMAIL SUBSCRIBE — "Community Poster" restyle
    Flat white panels, 2px black borders, offset shadows,
    flag-color accents, dark text on light backgrounds.
-   All subscribe/unsubscribe logic is unchanged.
+   Subscription types are provided by each Pride.
    ───────────────────────────────────────────────────────────── */
 
 const FLAG = ["#E40303", "#FF8C00", "#FFED00", "#008026", "#004DFF", "#750787"];
@@ -14,7 +14,13 @@ const FLAG = ["#E40303", "#FF8C00", "#FFED00", "#008026", "#004DFF", "#750787"];
 const inputClass =
   "w-full rounded-xl border-2 border-[#181310] bg-white p-3 font-semibold text-[#181310] placeholder-[#9a8d84] outline-none focus:ring-4 focus:ring-[#FFED00]";
 
-export default function EmailSubscribe({ prideId = 2 }) {
+const API = "https://singspacebackend.onrender.com/api";
+
+export default function EmailSubscribe({ prideId = 2, prideName = "our Pride community", adminToken, typesVersion = 0, onSubscribed, onUnauthorized }) {
+  return <EmailSubscribeForm key={`${prideId}:${adminToken || "public"}`} {...{ prideId, prideName, adminToken, typesVersion, onSubscribed, onUnauthorized }} />;
+}
+
+function EmailSubscribeForm({ prideId, prideName, adminToken, typesVersion, onSubscribed, onUnauthorized }) {
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
@@ -32,7 +38,36 @@ export default function EmailSubscribe({ prideId = 2 }) {
   const [showUnsub, setShowUnsub] = useState(false);
   const [unsubLoading, setUnsubLoading] = useState(false);
 
-  const SUBSCRIPTION_OPTIONS = ["sponsors", "vendors", "general", "programs"];
+  const [options, setOptions] = useState([]);
+  const [typesLoading, setTypesLoading] = useState(true);
+  const [typesError, setTypesError] = useState("");
+  const [retryTypes, setRetryTypes] = useState(0);
+  const [submitError, setSubmitError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setTypesLoading(true);
+    setTypesError("");
+    if (!prideId) {
+      setOptions([]); setTypesLoading(false); return;
+    }
+    axios.get(adminToken ? `${API}/pride-dashboard/subscription-types` : `${API}/pride/${prideId}/subscription-types`, {
+      signal: controller.signal,
+      ...(adminToken ? { headers: { Authorization: `Bearer ${adminToken}` } } : {}),
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      const rows = Array.isArray(data) ? data.filter(t => typeof t.key === "string" && t.is_active !== false) : [];
+      setOptions(rows);
+      const allowed = new Set(rows.map(t => t.key));
+      setForm(prev => ({ ...prev, subscription_types: prev.subscription_types.filter(k => allowed.has(k)) }));
+    }).catch(err => {
+      if (controller.signal.aborted) return;
+      setOptions([]);
+      setTypesError("Could not load subscription types.");
+      if (adminToken && err.response?.status === 401) onUnauthorized?.();
+    }).finally(() => { if (!controller.signal.aborted) setTypesLoading(false); });
+    return () => controller.abort();
+  }, [prideId, adminToken, typesVersion, retryTypes, showForm]);
 
   const handleCheckbox = (type) => {
     setForm((prev) => {
@@ -51,73 +86,31 @@ export default function EmailSubscribe({ prideId = 2 }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    setStatus("");
-    setLoading(true);
-
-    console.log(
-      "📨 SUBMITTING TO:",
-      `https://singspacebackend.onrender.com/api/pride/${prideId}/subscribe`
-    );
-    console.log("📦 FORM DATA:", form);
-
+    if (loading || typesLoading || typesError || !form.subscription_types.length) return;
+    setStatus(""); setSubmitError(""); setLoading(true);
     try {
-      const res = await axios.post(
-        `https://singspacebackend.onrender.com/api/pride/${prideId}/subscribe`,
-        form
-      );
-
-      console.log("📨 RESPONSE:", res.status, res.data);
-
-      if (res.status === 201 || res.status === 200) {
-        console.log("🎉 SUCCESS — subscriber created!");
-        setStatus("success");
-        setForm({
-          first_name: "",
-          last_name: "",
-          email: "",
-          subscription_types: [],
-        });
-      }
+      await axios.post(adminToken ? `${API}/pride-dashboard/subscriptions` : `${API}/pride/${prideId}/subscribe`, form,
+        adminToken ? { headers: { Authorization: `Bearer ${adminToken}` } } : {});
+      setStatus("success");
+      setForm({ first_name: "", last_name: "", email: "", subscription_types: [] });
+      onSubscribed?.();
     } catch (err) {
-      console.error("❌ ERROR SUBSCRIBING:", err);
       setStatus("error");
-    }
-
-    setLoading(false);
+      setSubmitError(err.response?.data?.error || "Something went wrong — please try again.");
+      if (adminToken && err.response?.status === 401) onUnauthorized?.();
+      if (err.response?.status === 400) setRetryTypes(n => n + 1);
+    } finally { setLoading(false); }
   };
 
   const unsubscribe = async (e) => {
     e.preventDefault();
-    setUnsubLoading(true);
-    setUnsubscribeStatus("");
-
+    if (unsubLoading) return;
+    setUnsubLoading(true); setUnsubscribeStatus("");
     try {
-      // 1️⃣ Lookup subscription by email
-      const lookup = await axios.get(
-        `https://singspacebackend.onrender.com/api/pride/${prideId}/subscriptions?email=${unsubscribeEmail.toLowerCase()}`
-      );
-
-      const results = lookup.data;
-      if (!results.length) {
-        setUnsubscribeStatus("not_found");
-        setUnsubLoading(false);
-        return;
-      }
-
-      const sub_id = results[0].id;
-
-      // 2️⃣ Patch to deactivate subscription
-      await axios.patch(
-        `https://singspacebackend.onrender.com/api/pride/${prideId}/unsubscribe/${sub_id}`
-      );
-
-      setUnsubscribeStatus("success");
-      setUnsubscribeEmail("");
-    } catch (err) {
-      setUnsubscribeStatus("error");
-    }
-
-    setUnsubLoading(false);
+      await axios.patch(`${API}/pride/${prideId}/unsubscribe-email`, { email: unsubscribeEmail.trim().toLowerCase() });
+      setUnsubscribeStatus("success"); setUnsubscribeEmail("");
+    } catch { setUnsubscribeStatus("error"); }
+    finally { setUnsubLoading(false); }
   };
 
   return (
@@ -145,8 +138,7 @@ export default function EmailSubscribe({ prideId = 2 }) {
         </div>
 
         <p className="mx-auto mt-4 max-w-xl text-sm sm:text-base font-semibold leading-relaxed text-[#4a4038]">
-          Get the latest on Hartford Pride events, news, and ways to get
-          involved — vendors, sponsors, funders &amp; more. No spam, just love. 🌈
+          Get the latest from {prideName}. Choose the news, events and opportunities you want to hear about. 🌈
         </p>
       </motion.div>
 
@@ -154,22 +146,22 @@ export default function EmailSubscribe({ prideId = 2 }) {
       <div className="mt-6 flex flex-row flex-wrap items-center justify-center gap-3">
         <button
           type="button"
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => { setShowForm(v => !v); setShowUnsub(false); }}
           className="rounded-xl border-2 border-[#181310] px-5 py-3 text-sm font-black uppercase tracking-wide shadow-[4px_4px_0_#181310] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#181310] transition-all"
           style={{ backgroundColor: "#FFED00" }}
         >
           {showForm ? "Hide form" : "Subscribe"}
         </button>
 
-        <span className="text-sm font-bold text-[#6b5f57]">or</span>
+        {!adminToken && <><span className="text-sm font-bold text-[#6b5f57]">or</span>
 
         <button
           type="button"
-          onClick={() => setShowUnsub(!showUnsub)}
+          onClick={() => { setShowUnsub(v => !v); setShowForm(false); }}
           className="rounded-xl border-2 border-[#181310] bg-white px-5 py-3 text-sm font-black uppercase tracking-wide text-[#E40303] shadow-[4px_4px_0_#181310] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#181310] transition-all"
         >
           {showUnsub ? "Hide" : "Unsubscribe"}
-        </button>
+        </button></>}
       </div>
 
       {/* SUBSCRIBE FORM */}
@@ -240,27 +232,29 @@ export default function EmailSubscribe({ prideId = 2 }) {
                 I&apos;m interested in
               </span>
               <div className="mt-3 flex flex-wrap gap-2">
-                {SUBSCRIPTION_OPTIONS.map((opt, i) => {
-                  const active = form.subscription_types.includes(opt);
+                {typesLoading ? <p role="status">Loading subscription options…</p> : typesError ? <div role="alert">{typesError} <button type="button" className="underline" onClick={() => setRetryTypes(n => n + 1)}>Retry</button></div> : !options.length ? <p>No mailing lists are available right now. Please check back soon.</p> : null}
+                {!typesLoading && !typesError && options.map((opt, i) => {
+                  const active = form.subscription_types.includes(opt.key);
                   const color = FLAG[i % FLAG.length];
                   return (
                     <label
-                      key={opt}
-                      className={`cursor-pointer select-none rounded-full border-2 border-[#181310] px-4 py-2 text-sm font-black uppercase tracking-wide transition-all ${
+                      key={opt.key}
+                      className={`cursor-pointer select-none focus-within:ring-4 focus-within:ring-[#FFED00] rounded-xl border-2 border-[#181310] px-4 py-2 text-sm font-black uppercase tracking-wide transition-all ${
                         active
                           ? "text-white shadow-[3px_3px_0_#181310]"
                           : "bg-white text-[#181310] hover:bg-[#f3ece1]"
                       }`}
-                      style={active ? { backgroundColor: color } : undefined}
+                      style={active ? { backgroundColor: color, color: [1, 2].includes(i % FLAG.length) ? "#181310" : "#fff" } : undefined}
                     >
                       <input
                         type="checkbox"
                         checked={active}
-                        onChange={() => handleCheckbox(opt)}
-                        className="sr-only"
+                        onChange={() => handleCheckbox(opt.key)}
+                        className="sr-only" disabled={loading}
                       />
                       {active ? "✓ " : ""}
-                      {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                      {opt.name}
+                      {opt.description && <span className="block text-xs font-medium normal-case tracking-normal">{opt.description}</span>}
                     </label>
                   );
                 })}
@@ -269,7 +263,7 @@ export default function EmailSubscribe({ prideId = 2 }) {
 
             {/* submit */}
             <button
-              disabled={loading}
+              disabled={loading || typesLoading || !!typesError || !form.subscription_types.length}
               className="mt-8 w-full rounded-xl border-2 border-[#181310] py-3.5 font-black uppercase tracking-wide shadow-[4px_4px_0_#181310] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#181310] transition-all disabled:opacity-60 disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[4px_4px_0_#181310]"
               style={{ backgroundColor: "#FFED00" }}
             >
@@ -297,7 +291,7 @@ export default function EmailSubscribe({ prideId = 2 }) {
                   className="mt-4 rounded-xl border-2 border-[#181310] px-4 py-3 text-center font-black text-white"
                   style={{ backgroundColor: "#E40303" }}
                 >
-                  Something went wrong — please try again.
+                  {submitError || "Something went wrong — please try again."}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -307,7 +301,7 @@ export default function EmailSubscribe({ prideId = 2 }) {
 
       {/* UNSUBSCRIBE */}
       <AnimatePresence>
-        {showUnsub && (
+        {showUnsub && !adminToken && (
           <motion.form
             key="unsubscribe-form"
             onSubmit={unsubscribe}
@@ -343,13 +337,7 @@ export default function EmailSubscribe({ prideId = 2 }) {
                 className="mt-4 rounded-xl border-2 border-[#181310] px-4 py-3 text-center font-black text-white"
                 style={{ backgroundColor: "#008026" }}
               >
-                You are unsubscribed.
-              </p>
-            )}
-
-            {unsubscribeStatus === "not_found" && (
-              <p className="mt-4 rounded-xl border-2 border-[#181310] bg-[#FFED00] px-4 py-3 text-center font-black">
-                No subscription found for that email.
+                If this email was subscribed, it has been unsubscribed.
               </p>
             )}
 
