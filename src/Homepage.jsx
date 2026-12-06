@@ -13,6 +13,7 @@ import {
 import "./App.css";
 import EmailSubscribe from "./EmailSubscribe";
 import HartfordPridePod from "./HartfordPridePod";
+import PridePodHeader from "./PridePodHeader";
 import missConnecticut from "./MissConnecticut";
 
 // Add future local retrospective albums here as well.
@@ -598,7 +599,7 @@ export default function HomePage() {
             <button type="button" aria-pressed={mediaMode === "podcasts"} onClick={() => setMediaMode("podcasts")}><FaHeadphones aria-hidden="true" /> Pride Pod</button>
             <button type="button" aria-pressed={mediaMode === "images"} onClick={() => setMediaMode("images")}><FaImages aria-hidden="true" /> Photo Gallery</button>
           </div>
-          {mediaMode === "videos" ? <PrideTelevision channelIndex={channelIndex} onChannelChange={setChannelIndex} /> : mediaMode === "podcasts" ? <HartfordPridePod /> : <HartfordPhotoGallery />}
+          {mediaMode === "videos" ? <PrideTelevision channelIndex={channelIndex} onChannelChange={setChannelIndex} /> : mediaMode === "podcasts" ? <><PridePodHeader /><HartfordPridePod /></> : <HartfordPhotoGallery />}
         </section>
 
         <section className="hpc-explore-section" aria-labelledby="hpc-explore-title"><div className="hpc-container"><div className="hpc-section-heading"><div><p className="hpc-eyebrow">Pinned with Pride</p><h2 id="hpc-explore-title">Your community <em>noticeboard.</em></h2></div><p>Find support. Make connections.<br />There’s a place for you here.</p></div><nav className="hpc-explore-grid" aria-label="Explore the center">{EXPLORE_LINKS.map((item) => {
